@@ -17,7 +17,8 @@ from .models import (
     Workout, HealthSummary, Transaction, MediaItem
 )
 from .events import emit_entity_event
-from .auth import require_device_auth
+from .auth import require_device_auth, get_device_auth_manager
+import base64
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +51,20 @@ class MemoryManager:
                            entity_data: Dict[str, Any],
                            tags: List[str] = None,
                            sensitive: bool = False,
-                           device_id: Optional[str] = None) -> str:
-        """Create or update a typed entity"""
+                           device_id: Optional[str] = None,
+                           plugin_name: Optional[str] = None,
+                           domain: Optional[str] = None,
+                           metadata: Optional[Dict[str, Any]] = None,
+                           occurred_at: Optional[int] = None) -> str:
+        """Create or update a typed entity with extended provenance fields"""
         
         # Validate entity data against its model
         model_class = ENTITY_MODEL_MAP.get(entity_type)
         if not model_class:
             raise ValueError(f"Unsupported entity type: {entity_type}")
+
+        if metadata is not None and not isinstance(metadata, dict):
+            raise ValueError("metadata must be a JSON object")
         
         try:
             # Validate the data
@@ -71,12 +79,29 @@ class MemoryManager:
         action = "updated" if existing_entity else "created"
         
         # Prepare entity for storage
+        # Normalize occurred_at (prefer explicit field, fallback to created)
+        occurred_at_value = occurred_at or entity_data.get('occurred_at')
+        if isinstance(occurred_at_value, datetime):
+            occurred_at_value = int(occurred_at_value.timestamp())
+        elif isinstance(occurred_at_value, (int, float)):
+            occurred_at_value = int(occurred_at_value)
+        else:
+            created_value = entity_data.get('created')
+            if isinstance(created_value, datetime):
+                occurred_at_value = int(created_value.timestamp())
+            elif isinstance(created_value, (int, float)):
+                occurred_at_value = int(created_value)
+
         entity = {
             'id': entity_id,
             'type': entity_type.value,
             'payload': validated_entity.dict(),
             'tags': tags or [],
             'assistant_id': device_id or 'unknown',
+            'plugin_name': plugin_name,
+            'domain': domain,
+            'metadata': metadata,
+            'occurred_at': occurred_at_value,
             'sensitive': sensitive,
             'archived': False
         }
@@ -85,7 +110,11 @@ class MemoryManager:
             # Update existing
             self.db.update_entity(entity_id, {
                 'payload': validated_entity.dict(),
-                'tags': tags or existing_entity.get('tags', [])
+                'tags': tags or existing_entity.get('tags', []),
+                'plugin_name': plugin_name or existing_entity.get('plugin_name'),
+                'domain': domain or existing_entity.get('domain'),
+                'metadata': metadata if metadata is not None else existing_entity.get('metadata'),
+                'occurred_at': occurred_at_value or existing_entity.get('occurred_at')
             })
         else:
             # Create new
@@ -116,22 +145,29 @@ class MemoryManager:
         # Convert datetime to timestamps
         since_ts = int(request.since.timestamp()) if request.since else None
         until_ts = int(request.until.timestamp()) if request.until else None
+        occurred_since_ts = int(request.occurred_since.timestamp()) if request.occurred_since else None
+        occurred_until_ts = int(request.occurred_until.timestamp()) if request.occurred_until else None
         
         # Search database
-        entities = self.db.search_entities(
+        search_result = self.db.search_entities(
             query=request.query,
             entity_type=request.type.value if request.type else None,
+            assistant_id=request.assistant_id or request.device_id,
             tags=request.tags,
+            plugin_name=request.plugin_name,
+            domain=request.domain,
             since=since_ts,
             until=until_ts,
+            occurred_since=occurred_since_ts,
+            occurred_until=occurred_until_ts,
             limit=request.limit,
             offset=request.offset,
             include_archived=request.include_archived
         )
         
-        # Get total count for pagination
-        # TODO: Implement efficient count query
-        total_count = len(entities) if len(entities) < request.limit else request.limit + 1
+        entities = getattr(search_result, "results", search_result)
+        total_count = getattr(search_result, "total_count", len(entities))
+        has_more = getattr(search_result, "has_more", len(entities) == request.limit)
         
         # Emit search event
         await emit_entity_event("searched", "multiple", "", {
@@ -145,7 +181,7 @@ class MemoryManager:
             'total_count': total_count,
             'offset': request.offset,
             'limit': request.limit,
-            'has_more': len(entities) == request.limit
+            'has_more': has_more
         }
     
     async def delete_entity(self, entity_id: str) -> bool:
@@ -205,6 +241,11 @@ async def search_memories(
     tags: Optional[str] = Query(None, description="Comma-separated tags"),
     since: Optional[datetime] = Query(None, description="Start date filter"),
     until: Optional[datetime] = Query(None, description="End date filter"),
+    occurred_since: Optional[datetime] = Query(None, description="Occurred at start filter"),
+    occurred_until: Optional[datetime] = Query(None, description="Occurred at end filter"),
+    plugin_name: Optional[str] = Query(None, description="Plugin name filter"),
+    domain: Optional[str] = Query(None, description="Domain filter"),
+    assistant_id: Optional[str] = Query(None, description="Assistant/device filter"),
     limit: int = Query(50, ge=1, le=1000, description="Maximum results"),
     offset: int = Query(0, ge=0, description="Result offset"),
     include_archived: bool = Query(False, description="Include archived entities"),
@@ -224,6 +265,11 @@ async def search_memories(
         tags=tags_list,
         since=since,
         until=until,
+        occurred_since=occurred_since,
+        occurred_until=occurred_until,
+        plugin_name=plugin_name,
+        domain=domain,
+        assistant_id=assistant_id or device_info.get('device_id'),
         limit=limit,
         offset=offset,
         include_archived=include_archived
@@ -254,7 +300,11 @@ async def upsert_entity(
             entity_data=request.entity,
             tags=request.tags,
             sensitive=request.sensitive,
-            device_id=device_info.get('device_id')
+            device_id=request.assistant_id or device_info.get('device_id'),
+            plugin_name=request.plugin_name,
+            domain=request.domain,
+            metadata=request.metadata,
+            occurred_at=int(request.occurred_at.timestamp()) if request.occurred_at else None
         )
         
         return {
@@ -401,6 +451,117 @@ async def restore_entity(
         }
     else:
         raise HTTPException(status_code=500, detail="Failed to restore entity")
+
+
+@router.post("/sync/from_percy")
+async def sync_from_percy(
+    payload: Dict[str, Any],
+    device_info: Dict[str, Any] = Depends(require_device_auth("memory.sync"))
+):
+        """Receive a signed batch of memory entries from a registered device (Percy).
+
+        Expected payload shape:
+        {
+          "batch_id": "...",
+          "timestamp": "ISO timestamp",
+          "entries": [ {"type": "note", "entity": {...}, "tags": [...], "sensitive": false, "metadata": {...} }, ... ],
+          "signature": "BASE64_SIG"  # signature over the canonical JSON of {batch_id,timestamp,entries}
+        }
+        """
+
+        # Basic validation
+        if not payload or 'entries' not in payload:
+            raise HTTPException(status_code=400, detail="Invalid payload: missing entries")
+
+        signature_b64 = payload.get('signature')
+        if not signature_b64:
+            raise HTTPException(status_code=400, detail="Missing signature")
+
+        # Recreate canonical message for signature verification (exclude signature field)
+        signed_obj = {k: payload[k] for k in payload.keys() if k != 'signature'}
+        canonical = json.dumps(signed_obj, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+        # Decode signature
+        try:
+            sig_bytes = base64.b64decode(signature_b64)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid base64 signature")
+
+        # Verify signature using device's registered public key
+        auth_manager = get_device_auth_manager()
+        verified = auth_manager.verify_message_signature(device_info['device_id'], canonical, sig_bytes)
+        if not verified:
+            logger.warning(f"Signature verification failed for device {device_info.get('device_name')}")
+            raise HTTPException(status_code=401, detail="Invalid signature")
+
+        entries = payload.get('entries', [])
+        if len(entries) > 500:
+            raise HTTPException(status_code=413, detail="Batch too large (max 500 entries)")
+
+        # Soft payload size limit (~2MB)
+        try:
+            payload_size = len(json.dumps(payload).encode("utf-8"))
+            if payload_size > 2 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Batch payload too large (>2MB)")
+        except Exception:
+            pass
+
+        # Process entries
+        memory_manager = get_memory_manager()
+        stored_ids = []
+        skipped = []
+
+        for entry in entries:
+            # Respect per-entry opt-outs
+            metadata = entry.get('metadata') or {}
+            if metadata.get('archive_opt_out'):
+                skipped.append({'reason': 'archive_opt_out', 'entry': entry.get('entity', {}).get('id')})
+                continue
+
+            # Zone-based sensitivity handling
+            zone = int(metadata.get('zone', 0)) if metadata.get('zone') is not None else 0
+            sensitive = bool(entry.get('sensitive', False) or zone >= 2)
+
+            # Insert / upsert the entity
+            try:
+                if not entry.get('type') or not entry.get('entity'):
+                    raise ValueError("Missing required fields: type/entity")
+
+                # Expect entry['type'] to be a valid EntityType value
+                etype = EntityType(entry.get('type'))
+                occurred_at = entry.get('occurred_at') or metadata.get('occurred_at')
+                plugin_name = entry.get('plugin_name') or metadata.get('plugin')
+                domain = entry.get('domain') or metadata.get('domain')
+
+                entity_id = await memory_manager.upsert_entity(
+                    entity_type=etype,
+                    entity_data=entry.get('entity', {}),
+                    tags=entry.get('tags', []),
+                    sensitive=sensitive,
+                    device_id=device_info.get('device_id'),
+                    plugin_name=plugin_name,
+                    domain=domain,
+                    metadata=metadata,
+                    occurred_at=occurred_at
+                )
+
+                stored_ids.append(entity_id)
+
+            except Exception as e:
+                logger.error(f"Failed to store entry from batch {payload.get('batch_id')}: {e}")
+                skipped.append({'reason': str(e), 'entry': entry.get('entity', {}).get('id')})
+
+        logger.info(f"Percy sync batch {payload.get('batch_id')} stored={len(stored_ids)} skipped={len(skipped)} device={device_info.get('device_id')}")
+
+        return {
+            'success': True,
+            'data': {
+                'batch_id': payload.get('batch_id'),
+                'stored_ids': stored_ids,
+                'skipped': skipped
+            },
+            'message': f"Processed batch with {len(stored_ids)} stored, {len(skipped)} skipped"
+        }
 
 
 def register_memory_routes(app):

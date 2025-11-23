@@ -6,13 +6,18 @@ import os
 import hashlib
 import mimetypes
 import sqlite3
+import magic
+import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, BinaryIO
 import json
 import shutil
+import re
 
 from .storage_config import get_storage_config
+
+logger = logging.getLogger(__name__)
 
 
 class FileMetadata:
@@ -37,10 +42,151 @@ class FileMetadata:
 class ArchieFileManager:
     """Advanced file management system for ArchieOS"""
     
+    # Security configuration
+    MAX_FILE_SIZE = int(os.getenv('ARCHIE_MAX_UPLOAD_SIZE_MB', '100')) * 1024 * 1024  # Default 100MB
+    ALLOWED_EXTENSIONS = {
+        '.txt', '.md', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+        '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg', '.webp',
+        '.mp3', '.wav', '.ogg', '.m4a', '.flac',
+        '.mp4', '.avi', '.mov', '.wmv', '.flv', '.webm',
+        '.zip', '.tar', '.gz', '.bz2', '.7z',
+        '.json', '.xml', '.csv', '.yaml', '.yml'
+    }
+    
+    # Dangerous file types that should never be uploaded
+    DANGEROUS_EXTENSIONS = {
+        '.exe', '.bat', '.cmd', '.com', '.scr', '.pif', '.msi', '.dll',
+        '.sh', '.bash', '.zsh', '.fish', '.ps1', '.vbs', '.js', '.jar',
+        '.app', '.deb', '.rpm', '.dmg', '.pkg'
+    }
+    
+    # MIME type validation
+    SAFE_MIME_TYPES = {
+        'text/', 'image/', 'audio/', 'video/', 'application/pdf',
+        'application/msword', 'application/vnd.ms-excel',
+        'application/vnd.ms-powerpoint', 'application/json',
+        'application/xml', 'application/zip', 'application/x-tar'
+    }
+    
     def __init__(self):
         self.storage_config = get_storage_config()
         self.db_path = self.storage_config.get_path("indexes", "files.db")
         self.init_database()
+    
+    def _validate_filename(self, filename: str) -> str:
+        """Validate and sanitize filename"""
+        if not filename:
+            raise ValueError("Filename cannot be empty")
+        
+        # Remove path components
+        filename = os.path.basename(filename)
+        
+        # Check for dangerous characters
+        dangerous_chars = ['<', '>', ':', '"', '|', '?', '*', '\x00']
+        for char in dangerous_chars:
+            if char in filename:
+                raise ValueError(f"Filename contains dangerous character: {char}")
+        
+        # Limit filename length
+        if len(filename) > 255:
+            name, ext = os.path.splitext(filename)
+            filename = name[:250] + ext
+        
+        # Check file extension
+        ext = os.path.splitext(filename)[1].lower()
+        if ext in self.DANGEROUS_EXTENSIONS:
+            raise ValueError(f"File type not allowed: {ext}")
+        
+        if ext not in self.ALLOWED_EXTENSIONS:
+            logger.warning(f"Unusual file extension uploaded: {ext}")
+        
+        return filename
+    
+    def _validate_file_content(self, file_content: BinaryIO, filename: str) -> Dict[str, str]:
+        """Validate file content for security"""
+        # Check file size
+        file_content.seek(0, 2)  # Seek to end
+        file_size = file_content.tell()
+        file_content.seek(0)  # Reset position
+        
+        if file_size > self.MAX_FILE_SIZE:
+            raise ValueError(f"File too large: {file_size} bytes (max: {self.MAX_FILE_SIZE})")
+        
+        if file_size == 0:
+            raise ValueError("File is empty")
+        
+        # Read first chunk for analysis
+        chunk = file_content.read(8192)
+        file_content.seek(0)
+        
+        # Detect actual MIME type using python-magic
+        try:
+            detected_mime = magic.from_buffer(chunk, mime=True)
+        except Exception as e:
+            logger.warning(f"Could not detect MIME type for {filename}: {e}")
+            detected_mime = 'application/octet-stream'
+        
+        # Validate MIME type
+        is_safe_mime = any(detected_mime.startswith(safe_type) for safe_type in self.SAFE_MIME_TYPES)
+        if not is_safe_mime:
+            logger.warning(f"Potentially unsafe MIME type: {detected_mime} for {filename}")
+        
+        # Check for executable signatures
+        executable_signatures = [
+            b'MZ',  # Windows PE
+            b'\x7fELF',  # Linux ELF
+            b'\xcafebabe',  # Java class
+            b'PK',  # ZIP (could contain executables)
+        ]
+        
+        for sig in executable_signatures:
+            if chunk.startswith(sig):
+                logger.warning(f"Potential executable detected: {filename}")
+                break
+        
+        # Scan for script content in text files
+        if detected_mime.startswith('text/'):
+            chunk_str = chunk.decode('utf-8', errors='ignore').lower()
+            script_patterns = [
+                r'<script[^>]*>',
+                r'javascript:',
+                r'vbscript:',
+                r'data:text/html',
+                r'eval\s*\(',
+                r'exec\s*\('
+            ]
+            
+            for pattern in script_patterns:
+                if re.search(pattern, chunk_str):
+                    logger.warning(f"Potential script content detected in {filename}")
+                    break
+        
+        return {
+            'detected_mime': detected_mime,
+            'file_size': str(file_size),
+            'is_safe_mime': str(is_safe_mime)
+        }
+    
+    def _calculate_file_hash(self, file_content: BinaryIO) -> str:
+        """Calculate SHA-256 hash of file content"""
+        hash_sha256 = hashlib.sha256()
+        file_content.seek(0)
+        
+        for chunk in iter(lambda: file_content.read(4096), b""):
+            hash_sha256.update(chunk)
+        
+        file_content.seek(0)
+        return hash_sha256.hexdigest()
+    
+    def _check_file_duplicate(self, file_hash: str) -> Optional[str]:
+        """Check if file with same hash already exists"""
+        with sqlite3.connect(str(self.db_path)) as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT filename, file_path FROM files WHERE file_hash = ? AND archived = 0
+            """, (file_hash,))
+            result = cursor.fetchone()
+            return result[1] if result else None
     
     def init_database(self):
         """Initialize the file metadata database"""
@@ -100,11 +246,26 @@ class ArchieFileManager:
                    tags: List[str] = None,
                    description: str = "",
                    metadata: Dict = None) -> Tuple[str, FileMetadata]:
-        """Store a file with metadata tracking"""
+        """Store a file with metadata tracking and security validation"""
         if tags is None:
             tags = []
         if metadata is None:
             metadata = {}
+        
+        # Validate inputs
+        original_filename = self._validate_filename(original_filename)
+        validation_result = self._validate_file_content(file_content, original_filename)
+        
+        # Calculate file hash for duplicate detection
+        file_hash = self._calculate_file_hash(file_content)
+        
+        # Check for duplicates first (before writing to disk)
+        existing_path = self._check_file_duplicate(file_hash)
+        if existing_path:
+            logger.info(f"File already exists: {original_filename} -> {existing_path}")
+            existing_metadata = self.get_file_metadata_by_path(existing_path)
+            if existing_metadata:
+                return existing_metadata.filename, existing_metadata
         
         # Generate unique filename to avoid conflicts
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -116,14 +277,27 @@ class ArchieFileManager:
         storage_path = self.storage_config.get_path(storage_tier, unique_filename)
         storage_path.parent.mkdir(parents=True, exist_ok=True)
         
-        # Write file to storage
-        with open(storage_path, 'wb') as f:
-            shutil.copyfileobj(file_content, f)
+        # Write file to storage (file is already validated)
+        try:
+            with open(storage_path, 'wb') as f:
+                shutil.copyfileobj(file_content, f)
+            
+            # Verify file was written correctly
+            if not storage_path.exists():
+                raise IOError("File was not written to storage")
+                
+        except Exception as e:
+            # Clean up on failure
+            if storage_path.exists():
+                storage_path.unlink()
+            raise IOError(f"Failed to store file: {e}")
         
-        # Calculate file metadata
+        # Get file metadata
         file_size = storage_path.stat().st_size
-        mime_type, _ = mimetypes.guess_type(original_filename)
-        file_hash = self.calculate_file_hash(storage_path)
+        detected_mime = validation_result['detected_mime']
+        
+        # Merge validation results into metadata
+        metadata.update(validation_result)
         
         # Check for duplicates
         existing_file = self.get_file_by_hash(file_hash)

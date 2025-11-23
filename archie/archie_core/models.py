@@ -250,6 +250,10 @@ class Entity(BaseModel):
     # Optional metadata
     tags: List[str] = Field(default_factory=list)
     assistant_id: str = "archie"
+    plugin_name: Optional[str] = None
+    domain: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
+    occurred_at: Optional[int] = None  # Unix timestamp for when the event actually happened
     sensitive: bool = False  # For encrypted/protected data
     archived: bool = False
     
@@ -311,12 +315,18 @@ class MemorySearchRequest(BaseModel):
     """Search request for unified memory"""
     query: Optional[str] = None
     type: Optional[EntityType] = None
+    assistant_id: Optional[str] = None
+    plugin_name: Optional[str] = None
+    domain: Optional[str] = None
     since: Optional[datetime] = None
     until: Optional[datetime] = None
+    occurred_since: Optional[datetime] = None
+    occurred_until: Optional[datetime] = None
     tags: List[str] = Field(default_factory=list)
     limit: int = Field(default=50, ge=1, le=1000)
     offset: int = Field(default=0, ge=0)
     include_archived: bool = False
+    device_id: Optional[str] = None  # alias for assistant_id when Percy sends device context
 
 
 class MemoryUpsertRequest(BaseModel):
@@ -325,6 +335,11 @@ class MemoryUpsertRequest(BaseModel):
     entity: Dict[str, Any]  # The actual entity data matching the type
     tags: List[str] = Field(default_factory=list)
     sensitive: bool = False
+    plugin_name: Optional[str] = None
+    domain: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
+    occurred_at: Optional[datetime] = None
+    assistant_id: Optional[str] = None  # allow overriding assistant/device id
 
 
 class DeviceRegisterRequest(BaseModel):

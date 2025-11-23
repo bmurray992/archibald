@@ -3,12 +3,12 @@ ArchieOS Authentication Manager - Secure access control for the storage OS
 """
 import os
 import secrets
-import hashlib
 import json
 from datetime import datetime, timedelta
 from typing import Optional, Dict, List
 from pathlib import Path
 import logging
+from passlib.context import CryptContext
 
 logger = logging.getLogger(__name__)
 
@@ -18,19 +18,6 @@ class AuthManager:
     Manages authentication tokens and access control for ArchieOS
     """
     
-    def __init__(self, config_path: str = None):
-        if config_path is None:
-            base_dir = Path(__file__).parent.parent
-            config_path = base_dir / "config" / "auth_tokens.json"
-        
-        self.config_path = Path(config_path)
-        self.config_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        # Default token from environment or generate
-        self.default_token = os.getenv("ARCHIE_TOKEN", self._generate_token())
-        
-        self._init_auth_store()
-        logger.info("🔐 Archie: Authentication system initialized - vault is secure!")
     
     def _init_auth_store(self):
         """Initialize the authentication token store"""
@@ -83,7 +70,7 @@ class AuthManager:
             if not token_info.get("active", False):
                 continue
                 
-            if token_info["token_hash"] == token_hash:
+            if self.pwd_context.verify(actual_token, token_info["token_hash"]):
                 # Check permissions
                 if required_permission not in token_info.get("permissions", []):
                     logger.warning(f"🚫 Token {token_name} lacks {required_permission} permission")
@@ -201,9 +188,26 @@ class AuthManager:
         """Generate a secure random token"""
         return secrets.token_urlsafe(32)
     
+    def __init__(self, config_path: str = None):
+        if config_path is None:
+            base_dir = Path(__file__).parent.parent
+            config_path = base_dir / "config" / "auth_tokens.json"
+        
+        self.config_path = Path(config_path)
+        self.config_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Initialize secure password context for token hashing
+        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+        
+        # Default token from environment or generate
+        self.default_token = os.getenv("ARCHIE_TOKEN", self._generate_token())
+        
+        self._init_auth_store()
+        logger.info("🔐 Archie: Authentication system initialized - vault is secure!")
+    
     def _hash_token(self, token: str) -> str:
-        """Hash a token for secure storage"""
-        return hashlib.sha256(token.encode()).hexdigest()
+        """Hash a token using bcrypt for secure storage"""
+        return self.pwd_context.hash(token)
     
     def get_auth_stats(self) -> Dict:
         """Get authentication statistics"""

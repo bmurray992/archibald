@@ -40,11 +40,12 @@ async def _incremental_index_update(db: Database) -> JobResult:
         one_hour_ago = int((datetime.now() - timedelta(hours=1)).timestamp())
         
         # Get recently updated entities
-        entities = db.search_entities(
+        entities_result = db.search_entities(
             since=one_hour_ago,
             limit=1000,
             include_archived=True
         )
+        entities = getattr(entities_result, "results", entities_result)
         
         if not entities:
             return JobResult(
@@ -102,10 +103,11 @@ async def _full_rebuild_indexes(db: Database) -> JobResult:
             conn.execute("DELETE FROM fts_entities")
             
             # Get all entities
-            all_entities = db.search_entities(
+            all_entities_result = db.search_entities(
                 limit=100000,  # Large limit to get all
                 include_archived=True
             )
+            all_entities = getattr(all_entities_result, "results", all_entities_result)
             
             indexed_count = 0
             

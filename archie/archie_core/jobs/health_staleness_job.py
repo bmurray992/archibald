@@ -48,10 +48,11 @@ async def _check_health_staleness(db: Database, max_staleness_hours: int, alert_
         
         for health_type in health_types:
             # Get latest health summary of this type
-            latest_entries = db.search_entities(
+            latest_entries_result = db.search_entities(
                 entity_type='health_summary',
                 limit=1
             )
+            latest_entries = getattr(latest_entries_result, "results", latest_entries_result)
             
             # Filter by health type in payload
             latest_for_type = None
@@ -173,11 +174,12 @@ async def get_health_freshness_report() -> dict:
         db.initialize()
         
         # Get all health summaries grouped by type
-        health_entities = db.search_entities(
+        health_entities_result = db.search_entities(
             entity_type='health_summary',
             limit=1000,
             include_archived=False
         )
+        health_entities = getattr(health_entities_result, "results", health_entities_result)
         
         # Group by health type and find latest for each
         type_latest = {}

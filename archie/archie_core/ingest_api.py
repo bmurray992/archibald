@@ -471,11 +471,12 @@ async def get_ingest_stats(
     
     # Recent ingestion activity (last 24 hours)
     recent_cutoff = int((datetime.now().timestamp() - 86400))
-    recent_entities = ingest_manager.db.search_entities(
+    recent_entities_result = ingest_manager.db.search_entities(
         since=recent_cutoff,
         limit=1000,
         include_archived=False
     )
+    recent_entities = getattr(recent_entities_result, "results", recent_entities_result)
     
     recent_by_type = {}
     for entity in recent_entities:

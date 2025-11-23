@@ -34,6 +34,8 @@ DEVICE_ADMIN_EMAIL = os.getenv("ARCHIE_DEVICE_ADMIN_EMAIL", "admin@archie.local"
 VALID_SCOPES = [
     "memory.read",
     "memory.write",
+    "memory.sync",
+    "memory.search",
     "files.read",
     "files.write",
     "ingest.health",

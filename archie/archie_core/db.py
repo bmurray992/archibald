@@ -13,7 +13,15 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-CURRENT_SCHEMA_VERSION = 1
+CURRENT_SCHEMA_VERSION = 2
+
+class SearchResults(list):
+    """List-like search result with pagination metadata."""
+    def __init__(self, items: List[Dict[str, Any]], total_count: int, has_more: bool):
+        super().__init__(items)
+        self.results = items
+        self.total_count = total_count
+        self.has_more = has_more
 
 class Database:
     """Database connection and operations manager"""
@@ -115,14 +123,11 @@ class Database:
             self._create_schema()
             self._set_schema_version(CURRENT_SCHEMA_VERSION)
         else:
-            # Run migrations
-            migrations_dir = Path(__file__).parent.parent / "migrations"
-            
             for version in range(from_version + 1, CURRENT_SCHEMA_VERSION + 1):
-                migration_file = migrations_dir / f"{version:03d}_*.py"
-                # Import and run migration
-                # This is simplified - in production you'd want more robust migration handling
-                logger.info(f"Running migration {version}")
+                if version == 2:
+                    self._migrate_to_v2()
+                # Future migrations would be added with additional clauses
+                logger.info(f"Database migrated to schema version {version}")
                 self._set_schema_version(version)
     
     def _create_schema(self):
@@ -135,6 +140,10 @@ class Database:
             payload TEXT NOT NULL,  -- JSON
             created INTEGER NOT NULL,
             updated INTEGER NOT NULL,
+            occurred_at INTEGER, -- when the event actually happened
+            plugin_name TEXT,
+            domain TEXT,
+            metadata TEXT,  -- JSON metadata
             tags TEXT,  -- JSON array
             assistant_id TEXT DEFAULT 'archie',
             sensitive BOOLEAN DEFAULT FALSE,
@@ -250,6 +259,10 @@ class Database:
         -- Create indexes
         CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(type);
         CREATE INDEX IF NOT EXISTS idx_entities_created ON entities(created);
+        CREATE INDEX IF NOT EXISTS idx_entities_occurred ON entities(occurred_at);
+        CREATE INDEX IF NOT EXISTS idx_entities_plugin ON entities(plugin_name);
+        CREATE INDEX IF NOT EXISTS idx_entities_domain ON entities(domain);
+        CREATE INDEX IF NOT EXISTS idx_entities_plugin_occurred ON entities(plugin_name, occurred_at);
         CREATE INDEX IF NOT EXISTS idx_entities_assistant ON entities(assistant_id);
         CREATE INDEX IF NOT EXISTS idx_entities_archived ON entities(archived);
         CREATE INDEX IF NOT EXISTS idx_links_src ON links(src);
@@ -266,7 +279,10 @@ class Database:
             SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
                    COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
                    COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.subject'), '');
+                   COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
+                   COALESCE(NEW.plugin_name, '') || ' ' ||
+                   COALESCE(NEW.domain, '') || ' ' ||
+                   COALESCE(NEW.metadata, '');
         END;
         
         CREATE TRIGGER IF NOT EXISTS entities_ad AFTER DELETE ON entities
@@ -281,11 +297,86 @@ class Database:
             SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
                    COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
                    COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.subject'), '');
+                   COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
+                   COALESCE(NEW.plugin_name, '') || ' ' ||
+                   COALESCE(NEW.domain, '') || ' ' ||
+                   COALESCE(NEW.metadata, '');
         END;
         """)
         
         logger.info("Database schema created successfully")
+
+    def _migrate_to_v2(self):
+        """Add plugin/domain/metadata/occurred_at columns and indexes"""
+        try:
+            with self.transaction() as conn:
+                conn.execute("ALTER TABLE entities ADD COLUMN occurred_at INTEGER")
+        except Exception:
+            pass
+        try:
+            with self.transaction() as conn:
+                conn.execute("ALTER TABLE entities ADD COLUMN plugin_name TEXT")
+        except Exception:
+            pass
+        try:
+            with self.transaction() as conn:
+                conn.execute("ALTER TABLE entities ADD COLUMN domain TEXT")
+        except Exception:
+            pass
+        try:
+            with self.transaction() as conn:
+                conn.execute("ALTER TABLE entities ADD COLUMN metadata TEXT")
+        except Exception:
+            pass
+
+        # Backfill occurred_at with created when missing
+        try:
+            with self.transaction() as conn:
+                conn.execute("UPDATE entities SET occurred_at = created WHERE occurred_at IS NULL")
+        except Exception as e:
+            logger.warning(f"Migration v2 backfill failed: {e}")
+
+        # Create indexes idempotently
+        self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_occurred ON entities(occurred_at)")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_plugin ON entities(plugin_name)")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_domain ON entities(domain)")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_plugin_occurred ON entities(plugin_name, occurred_at)")
+
+        # Refresh FTS triggers to include new fields
+        try:
+            self.connection.executescript("""
+                DROP TRIGGER IF EXISTS entities_ai;
+                DROP TRIGGER IF EXISTS entities_au;
+
+                CREATE TRIGGER IF NOT EXISTS entities_ai AFTER INSERT ON entities
+                BEGIN
+                    INSERT INTO fts_entities (id, type, text)
+                    SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
+                        COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
+                        COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
+                        COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
+                        COALESCE(NEW.plugin_name, '') || ' ' ||
+                        COALESCE(NEW.domain, '') || ' ' ||
+                        COALESCE(NEW.metadata, '');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS entities_au AFTER UPDATE ON entities
+                BEGIN
+                    DELETE FROM fts_entities WHERE id = OLD.id;
+                    INSERT INTO fts_entities (id, type, text)
+                    SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
+                        COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
+                        COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
+                        COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
+                        COALESCE(NEW.plugin_name, '') || ' ' ||
+                        COALESCE(NEW.domain, '') || ' ' ||
+                        COALESCE(NEW.metadata, '');
+                END;
+            """)
+        except Exception as e:
+            logger.warning(f"Could not refresh FTS triggers during migration: {e}")
+
+        logger.info("Schema migration v2 applied")
     
     def _set_schema_version(self, version: int):
         """Update schema version"""
@@ -298,17 +389,23 @@ class Database:
     
     def insert_entity(self, entity: Dict[str, Any]) -> str:
         """Insert a new entity"""
+        metadata_json = json.dumps(entity.get('metadata')) if entity.get('metadata') is not None else None
         with self.transaction() as conn:
             conn.execute("""
-                INSERT INTO entities (id, type, payload, created, updated, 
+                INSERT INTO entities (id, type, payload, created, updated, occurred_at,
+                                    plugin_name, domain, metadata,
                                     tags, assistant_id, sensitive, archived)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 entity['id'],
                 entity['type'],
                 json.dumps(entity['payload']),
                 entity.get('created', int(time.time())),
                 entity.get('updated', int(time.time())),
+                entity.get('occurred_at'),
+                entity.get('plugin_name'),
+                entity.get('domain'),
+                metadata_json,
                 json.dumps(entity.get('tags', [])),
                 entity.get('assistant_id', 'archie'),
                 entity.get('sensitive', False),
@@ -332,18 +429,30 @@ class Database:
             # Update payload
             payload = json.loads(row['payload'])
             payload.update(updates.get('payload', {}))
-            
-            # Update entity
-            conn.execute("""
-                UPDATE entities 
-                SET payload = ?, updated = ?, tags = ?
-                WHERE id = ?
-            """, (
+
+            set_clauses = [
+                "payload = ?",
+                "updated = ?",
+                "tags = ?",
+                "occurred_at = ?",
+                "plugin_name = ?",
+                "domain = ?",
+                "metadata = ?"
+            ]
+            params = [
                 json.dumps(payload),
                 int(time.time()),
                 json.dumps(updates.get('tags', [])),
-                entity_id
-            ))
+                updates.get('occurred_at'),
+                updates.get('plugin_name'),
+                updates.get('domain'),
+                json.dumps(updates.get('metadata')) if updates.get('metadata') is not None else None
+            ]
+            
+            conn.execute(
+                f"UPDATE entities SET {', '.join(set_clauses)} WHERE id = ?",
+                params + [entity_id]
+            )
         
         return True
     
@@ -362,6 +471,10 @@ class Database:
                 'payload': json.loads(row['payload']),
                 'created': row['created'],
                 'updated': row['updated'],
+                'occurred_at': row['occurred_at'],
+                'plugin_name': row['plugin_name'],
+                'domain': row['domain'],
+                'metadata': json.loads(row['metadata']) if row['metadata'] else None,
                 'tags': json.loads(row['tags']) if row['tags'] else [],
                 'assistant_id': row['assistant_id'],
                 'sensitive': bool(row['sensitive']),
@@ -374,20 +487,36 @@ class Database:
                        query: Optional[str] = None,
                        entity_type: Optional[str] = None,
                        tags: Optional[List[str]] = None,
+                       plugin_name: Optional[str] = None,
+                       domain: Optional[str] = None,
+                       assistant_id: Optional[str] = None,
                        since: Optional[int] = None,
                        until: Optional[int] = None,
+                       occurred_since: Optional[int] = None,
+                       occurred_until: Optional[int] = None,
                        limit: int = 50,
                        offset: int = 0,
-                       include_archived: bool = False) -> List[Dict[str, Any]]:
-        """Search entities with various filters"""
+                       include_archived: bool = False) -> SearchResults:
+        """Search entities with various filters and return results + total count"""
         
-        # Build query
         where_clauses = []
         params = []
         
         if entity_type:
             where_clauses.append("e.type = ?")
             params.append(entity_type)
+        
+        if assistant_id:
+            where_clauses.append("e.assistant_id = ?")
+            params.append(assistant_id)
+
+        if plugin_name:
+            where_clauses.append("e.plugin_name = ?")
+            params.append(plugin_name)
+
+        if domain:
+            where_clauses.append("e.domain = ?")
+            params.append(domain)
         
         if not include_archived:
             where_clauses.append("e.archived = 0")
@@ -399,47 +528,90 @@ class Database:
         if until:
             where_clauses.append("e.created <= ?")
             params.append(until)
+
+        if occurred_since:
+            where_clauses.append("e.occurred_at >= ?")
+            params.append(occurred_since)
+
+        if occurred_until:
+            where_clauses.append("e.occurred_at <= ?")
+            params.append(occurred_until)
+
+        # Tags filter using json_each for exact tag match
+        if tags:
+            for tag in tags:
+                where_clauses.append("EXISTS (SELECT 1 FROM json_each(e.tags) WHERE value = ?)")
+                params.append(tag)
         
-        # Handle text search
-        if query:
-            # Use FTS
-            fts_query = f"""
-                SELECT e.* FROM entities e
-                JOIN fts_entities f ON e.id = f.id
-                WHERE f.text MATCH ?
-                {' AND ' + ' AND '.join(where_clauses) if where_clauses else ''}
-                ORDER BY rank
-                LIMIT ? OFFSET ?
-            """
-            params.insert(0, query)
-        else:
-            # Regular query
-            fts_query = f"""
-                SELECT * FROM entities e
-                {' WHERE ' + ' AND '.join(where_clauses) if where_clauses else ''}
-                ORDER BY created DESC
-                LIMIT ? OFFSET ?
-            """
-        
-        params.extend([limit, offset])
-        
-        cur = self.connection.execute(fts_query, params)
-        
+        filters = ' AND '.join(where_clauses)
+
+        def _run_query(with_limit: bool = True):
+            limit_clause = " LIMIT ? OFFSET ?" if with_limit else ""
+            limit_params = [limit, offset] if with_limit else []
+
+            if query:
+                filter_sql = f" AND {filters}" if filters else ""
+                sql = f"""
+                    SELECT e.* FROM entities e
+                    JOIN fts_entities f ON e.id = f.id
+                    WHERE f.text MATCH ?
+                    {filter_sql}
+                    ORDER BY e.created DESC
+                    {limit_clause}
+                """
+                return self.connection.execute(sql, [query] + params + limit_params)
+            else:
+                filter_sql = f" WHERE {filters}" if filters else ""
+                sql = f"""
+                    SELECT e.* FROM entities e
+                    {filter_sql}
+                    ORDER BY e.created DESC
+                    {limit_clause}
+                """
+                return self.connection.execute(sql, params + limit_params)
+
+        # Main query with pagination
+        cur = _run_query(with_limit=True)
+        rows = cur.fetchall()
+
         results = []
-        for row in cur:
+        for row in rows:
             results.append({
                 'id': row['id'],
                 'type': row['type'],
                 'payload': json.loads(row['payload']),
                 'created': row['created'],
                 'updated': row['updated'],
+                'occurred_at': row['occurred_at'],
+                'plugin_name': row['plugin_name'],
+                'domain': row['domain'],
+                'metadata': json.loads(row['metadata']) if row['metadata'] else None,
                 'tags': json.loads(row['tags']) if row['tags'] else [],
                 'assistant_id': row['assistant_id'],
                 'sensitive': bool(row['sensitive']),
                 'archived': bool(row['archived'])
             })
-        
-        return results
+
+        # Total count for pagination without loading all rows
+        if query:
+            filter_sql = f" AND {filters}" if filters else ""
+            count_sql = f"""
+                SELECT COUNT(*) as cnt FROM entities e
+                JOIN fts_entities f ON e.id = f.id
+                WHERE f.text MATCH ?
+                {filter_sql}
+            """
+            count_params = [query] + params
+        else:
+            filter_sql = f" WHERE {filters}" if filters else ""
+            count_sql = f"SELECT COUNT(*) as cnt FROM entities e {filter_sql}"
+            count_params = params
+        count_row = self.connection.execute(count_sql, count_params).fetchone()
+        total_count = count_row['cnt'] if count_row else 0
+
+        has_more = (offset + limit) < total_count
+
+        return SearchResults(results, total_count, has_more)
     
     def delete_entity(self, entity_id: str) -> bool:
         """Delete an entity"""

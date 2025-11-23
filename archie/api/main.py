@@ -2,6 +2,7 @@
 Archie's Main API Application - The gateway to memory archival services
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import List, Optional
@@ -13,9 +14,9 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
 
-from archie_core.memory_manager import MemoryManager
-from archie_core.storage_manager import ArchieStorageManager
-from archie_core.personality import ArchiePersonality
+from archie_core.dependency_container import get_container, init_services, shutdown_services
+from archie_core.memory_api import register_memory_routes
+from archie_core.auth import require_device_auth
 from api.endpoints import storage, system, web, auth, backup
 
 # Get project paths
@@ -23,39 +24,36 @@ PROJECT_ROOT = Path(__file__).parent.parent
 WEB_DIR = PROJECT_ROOT / "web"
 STATIC_DIR = WEB_DIR / "static"
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+# Configure centralized logging
+from archie_core.logging_config import setup_archie_logging, log_security_event, log_audit_event
+setup_archie_logging()
 logger = logging.getLogger(__name__)
 
-# Global instances
-memory_manager = None
-storage_manager = None
-archie_personality = None
+# Service container for dependency injection
+container = get_container()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan management"""
-    global memory_manager, storage_manager, archie_personality
+    """Application lifespan management with dependency injection"""
     
     # Startup
     logger.info("🧠 ArchieOS: Starting up the memory and storage systems...")
-    memory_manager = MemoryManager()
-    storage_manager = ArchieStorageManager()
-    archie_personality = ArchiePersonality()
-    logger.info("✅ ArchieOS: Ready to serve your memory and file storage needs!")
+    try:
+        init_services()
+        logger.info("✅ ArchieOS: Ready to serve your memory and file storage needs!")
+    except Exception as e:
+        logger.error(f"❌ ArchieOS startup failed: {e}")
+        raise
     
     yield
     
     # Shutdown
     logger.info("🏁 ArchieOS: Shutting down gracefully...")
-    if memory_manager:
-        memory_manager.close()
-    if storage_manager:
-        storage_manager.close()
+    try:
+        shutdown_services()
+    except Exception as e:
+        logger.error(f"Error during shutdown: {e}")
 
 
 # FastAPI app instance
@@ -66,13 +64,19 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware for Percy integration
+# Security middleware (add before other middleware)
+from api.middleware.security import SecurityHeadersMiddleware, RateLimitMiddleware
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
+
+# CORS middleware for Percy integration (secure configuration)
+allowed_origins = os.getenv("ARCHIE_CORS_ORIGINS", "http://localhost:3000,http://localhost:8080").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:8080"],  # Percy's ports
+    allow_origins=[origin.strip() for origin in allowed_origins],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],  # Explicit methods only
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],  # Explicit headers only
 )
 
 # Mount static files
@@ -84,6 +88,8 @@ app.include_router(storage.router)
 app.include_router(system.router)
 app.include_router(web.router)
 app.include_router(backup.router)
+# Register memory API routes (typed entity CRUD + sync endpoints)
+register_memory_routes(app)
 
 # Root redirect to login page
 @app.get("/")
@@ -141,18 +147,36 @@ class ArchieResponse(BaseModel):
     archie_says: Optional[str] = None  # Archie's personality response
 
 
-def get_memory_manager() -> MemoryManager:
+def get_memory_manager():
     """Dependency to get memory manager instance"""
-    if memory_manager is None:
-        raise HTTPException(status_code=500, detail="Memory manager not initialized")
-    return memory_manager
+    try:
+        return container.get_memory_manager()
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-def get_personality() -> ArchiePersonality:
+def get_personality():
     """Dependency to get personality instance"""
-    if archie_personality is None:
-        raise HTTPException(status_code=500, detail="Archie's personality not initialized")
-    return archie_personality
+    try:
+        return container.get_personality()
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def get_storage_manager():
+    """Dependency to get storage manager instance"""
+    try:
+        return container.get_storage_manager()
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def get_auth_manager():
+    """Dependency to get auth manager instance"""
+    try:
+        return container.get_auth_manager()
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # API Endpoints
@@ -161,8 +185,8 @@ def get_personality() -> ArchiePersonality:
 
 @app.get("/health", response_model=ArchieResponse)
 async def health_check(
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Health check endpoint with memory stats"""
     try:
@@ -187,10 +211,12 @@ async def health_check(
 @app.post("/memory/store", response_model=ArchieResponse)
 async def store_memory(
     entry: MemoryEntry,
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    device_info = Depends(require_device_auth("memory.write")),
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Store a new memory entry"""
+    logger.warning("Deprecated endpoint /memory/store used; prefer /api/memory/upsert")
     try:
         memory_id = memory_mgr.store_memory(
             content=entry.content,
@@ -221,10 +247,12 @@ async def store_memory(
 @app.post("/memory/search", response_model=ArchieResponse)
 async def search_memories(
     search: SearchQuery,
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    device_info = Depends(require_device_auth("memory.read")),
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Search through stored memories"""
+    logger.warning("Deprecated endpoint /memory/search used; prefer /api/memory/search")
     try:
         results = memory_mgr.search_memories(
             query=search.query,
@@ -254,8 +282,8 @@ async def search_memories(
 @app.post("/interaction/store", response_model=ArchieResponse)
 async def store_interaction(
     interaction: InteractionEntry,
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Store a conversation interaction"""
     try:
@@ -288,8 +316,8 @@ async def store_interaction(
 
 @app.get("/stats", response_model=ArchieResponse)
 async def get_statistics(
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Get detailed memory statistics"""
     try:
@@ -311,8 +339,8 @@ async def get_statistics(
 @app.post("/maintenance/archive", response_model=ArchieResponse)
 async def archive_old_memories(
     days_old: int = Query(default=90, ge=1, description="Archive memories older than this many days"),
-    memory_mgr: MemoryManager = Depends(get_memory_manager),
-    personality: ArchiePersonality = Depends(get_personality)
+    memory_mgr = Depends(get_memory_manager),
+    personality = Depends(get_personality)
 ):
     """Archive old memories"""
     try:
@@ -337,7 +365,7 @@ async def archive_old_memories(
 
 @app.get("/archie/greeting", response_model=ArchieResponse)
 async def get_archie_greeting(
-    personality: ArchiePersonality = Depends(get_personality)
+    personality = Depends(get_personality)
 ):
     """Get a friendly greeting from Archie"""
     greeting = personality.format_response("greeting")

@@ -4,6 +4,8 @@ Archie's Memory Manager - Core memory storage and retrieval functionality
 import sqlite3
 import json
 import logging
+import html
+import re
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from pathlib import Path
@@ -27,7 +29,7 @@ class MemoryManager:
         self._init_database()
     
     def _init_database(self):
-        """Initialize the database with schema"""
+        """Initialize the database with schema and run migrations"""
         schema_path = Path(__file__).parent.parent / "database" / "schema.sql"
         
         with sqlite3.connect(self.db_path) as conn:
@@ -38,8 +40,84 @@ class MemoryManager:
             if schema_path.exists():
                 with open(schema_path, 'r') as f:
                     conn.executescript(f.read())
+        
+        # Run database migrations
+        try:
+            from archie_core.database_migrator import get_migrator
+            migrator = get_migrator(str(self.db_path))
+            migrator.migrate()
+        except Exception as e:
+            logger.error(f"Database migration failed: {e}")
+            # Don't fail startup for migration errors in development
             
-            logger.info("🗃️ Archie: Database initialized and ready for archiving!")
+        logger.info("🗃️ Archie: Database initialized and ready for archiving!")
+    
+    def _validate_content(self, content: str) -> str:
+        """Validate and sanitize content input"""
+        if not content or not isinstance(content, str):
+            raise ValueError("Content must be a non-empty string")
+        
+        # Limit content length to prevent memory issues
+        max_length = 1000000  # 1MB of text
+        if len(content) > max_length:
+            raise ValueError(f"Content too large. Maximum {max_length} characters allowed")
+        
+        # Sanitize HTML/script content for safety
+        content = html.escape(content)
+        
+        # Remove potentially dangerous patterns
+        dangerous_patterns = [
+            r'<script[^>]*>.*?</script>',
+            r'javascript:',
+            r'data:text/html',
+            r'vbscript:'
+        ]
+        
+        for pattern in dangerous_patterns:
+            content = re.sub(pattern, '[SANITIZED]', content, flags=re.IGNORECASE | re.DOTALL)
+        
+        return content.strip()
+    
+    def _validate_tags(self, tags: Optional[List[str]]) -> Optional[List[str]]:
+        """Validate and sanitize tags"""
+        if not tags:
+            return None
+        
+        if not isinstance(tags, list):
+            raise ValueError("Tags must be a list of strings")
+        
+        sanitized_tags = []
+        for tag in tags:
+            if not isinstance(tag, str):
+                continue
+            
+            # Remove whitespace and limit length
+            tag = tag.strip()[:50]
+            
+            # Only allow alphanumeric, dash, and underscore
+            if re.match(r'^[a-zA-Z0-9_-]+$', tag):
+                sanitized_tags.append(tag.lower())
+        
+        return sanitized_tags[:20]  # Limit to 20 tags maximum
+    
+    def _validate_entry_type(self, entry_type: str) -> str:
+        """Validate entry type"""
+        if not entry_type or not isinstance(entry_type, str):
+            raise ValueError("Entry type must be a non-empty string")
+        
+        # Whitelist allowed entry types
+        allowed_types = {
+            'interaction', 'reminder', 'calendar', 'journal', 'note',
+            'task', 'meeting', 'document', 'file', 'research', 
+            'health', 'finance', 'personal', 'work', 'system'
+        }
+        
+        entry_type = entry_type.lower().strip()
+        if entry_type not in allowed_types:
+            logger.warning(f"Unknown entry type: {entry_type}, defaulting to 'note'")
+            return 'note'
+        
+        return entry_type
     
     def store_memory(
         self,
@@ -57,6 +135,24 @@ class MemoryManager:
         
         Returns the ID of the stored memory entry
         """
+        # Validate and sanitize inputs
+        content = self._validate_content(content)
+        entry_type = self._validate_entry_type(entry_type)
+        tags = self._validate_tags(tags)
+        
+        # Validate other inputs
+        if not assistant_id or not isinstance(assistant_id, str):
+            assistant_id = "unknown"
+        assistant_id = assistant_id.strip()[:50]
+        
+        if plugin_source:
+            plugin_source = plugin_source.strip()[:100]
+        
+        if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            confidence = 1.0
+        
+        source_method = source_method.strip()[:50] if source_method else "ui"
+        
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
             

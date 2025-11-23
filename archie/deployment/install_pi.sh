@@ -20,22 +20,19 @@ if ! id "archie" &>/dev/null; then
 fi
 
 # Set up Archie directory
-ARCHIE_HOME="/home/archie/archie"
+REPO_DIR="/home/archie/archibald"
+ARCHIE_HOME="/home/archie/archibald/archie"
 echo "📁 Setting up Archie directory at $ARCHIE_HOME..."
-
-if [ ! -d "$ARCHIE_HOME" ]; then
-    sudo -u archie mkdir -p "$ARCHIE_HOME"
-fi
 
 # Clone repository
 echo "📥 Cloning Archie repository..."
 cd /home/archie
-if [ -d "archie/.git" ]; then
+if [ -d "archibald/.git" ]; then
     echo "Repository exists, pulling latest changes..."
-    sudo -u archie git -C archie pull
+    sudo -u archie git -C archibald pull
 else
     echo "Cloning new repository..."
-    sudo -u archie git clone https://github.com/yourusername/archie.git
+    sudo -u archie git clone https://github.com/bmurray992/archibald.git
 fi
 
 # Set up Python environment

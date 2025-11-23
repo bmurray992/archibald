@@ -525,3 +525,190 @@ For issues and questions:
 - Verify drive mount: `mountpoint /mnt/archie`
 
 Happy archiving! 📁✨
+
+## 🔧 Common Setup Issues and Fixes
+
+### Git Clone Permission Denied
+
+If you get "Permission denied" when cloning as archie user:
+
+```bash
+# Option 1: Clone to archie's home directory (Recommended)
+cd /home/archie
+sudo -u archie git clone https://github.com/yourusername/archie.git
+
+# Option 2: Clone as pi user, then change ownership
+git clone https://github.com/yourusername/archie.git
+sudo chown -R archie:archie archie
+
+# Option 3: Fix existing wrong directory structure
+# If you have /home/archie/archibald/archie, fix it:
+cd /home/archie
+sudo -u archie mv archibald/archie ./
+sudo -u archie rm -rf archibald
+```
+
+### Requirements.txt Installation Errors
+
+Fix package name errors:
+
+```bash
+cd /home/archie/archie
+# Remove invalid packages
+sudo -u archie sed -i '/^python-rrule$/d' requirements.txt
+sudo -u archie sed -i '/^rrule$/d' requirements.txt
+sudo -u archie sed -i '/^imagemagick$/d' requirements.txt
+
+# Install ImageMagick as system package
+sudo apt update
+sudo apt install -y imagemagick
+
+# Then install Python requirements
+sudo -u archie .venv/bin/pip install -r requirements.txt
+```
+
+### Service Startup Failures
+
+#### Fix 1: Python Import Error (ModuleNotFoundError: No module named 'config')
+
+```bash
+# Create fixed run_archie.py
+cd /home/archie/archie
+sudo -u archie tee run_archie_fixed.py > /dev/null <<'EOF'
+#!/usr/bin/env python3
+import sys
+import os
+from pathlib import Path
+
+# Add the current directory to Python path
+sys.path.insert(0, str(Path(__file__).parent))
+
+# Set default environment variables if not present
+os.environ.setdefault('ARCHIE_API_PORT', '8090')
+os.environ.setdefault('ARCHIE_DATABASE_PATH', 'database/memory.db')
+
+# Import uvicorn and app at top level
+import uvicorn
+from api.main import app
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get('ARCHIE_API_PORT', 8090)))
+
+EOF
+
+# Make it executable and replace original
+sudo -u archie chmod +x run_archie_fixed.py
+sudo -u archie mv run_archie.py run_archie_old.py
+sudo -u archie mv run_archie_fixed.py run_archie.py
+```
+
+#### Fix 2: Mount Script PATH Issues
+
+```bash
+# Fix mount script with full paths
+sudo tee /usr/local/bin/archie-mount-drive.sh > /dev/null <<'EOF'
+#!/bin/bash
+MOUNT_POINT="/mnt/archie"
+/bin/mkdir -p "$MOUNT_POINT"
+ARCHIE_DEVICE=$(/usr/bin/lsblk -rno NAME,LABEL | /usr/bin/awk '$2=="Archie" {print "/dev/"$1}' | /usr/bin/head -1)
+if [ -n "$ARCHIE_DEVICE" ] && [ -e "$ARCHIE_DEVICE" ]; then
+    if ! /bin/mountpoint -q "$MOUNT_POINT"; then
+        /bin/mount "$ARCHIE_DEVICE" "$MOUNT_POINT"
+        /bin/chown archie:archie "$MOUNT_POINT"
+    fi
+fi
+EOF
+
+sudo chmod +x /usr/local/bin/archie-mount-drive.sh
+```
+
+#### Fix 3: Update Systemd Service
+
+```bash
+# Update service with proper environment
+sudo tee /etc/systemd/system/archie.service > /dev/null <<'EOF'
+[Unit]
+Description=Archie Memory Archivist
+After=network.target multi-user.target
+Wants=archie-mount.service
+
+[Service]
+Type=simple
+User=archie
+WorkingDirectory=/home/archie/archie
+Environment="PATH=/home/archie/archie/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONPATH=/home/archie/archie"
+ExecStartPre=/usr/local/bin/archie-mount-drive.sh
+ExecStart=/home/archie/archie/.venv/bin/python /home/archie/archie/run_archie.py
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Reload and restart
+sudo systemctl daemon-reload
+sudo systemctl restart archie
+```
+
+### Nginx Configuration Issues
+
+If nginx directories don't exist:
+
+```bash
+# Install nginx first
+sudo apt update
+sudo apt install -y nginx
+
+# Then create configuration with proper heredoc syntax
+sudo tee /etc/nginx/sites-available/archie > /dev/null <<'EOF'
+server {
+    listen 80;
+    server_name archie.local _;
+    client_max_body_size 100M;
+
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # WebSocket support
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+EOF
+
+# Enable site
+sudo ln -sf /etc/nginx/sites-available/archie /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### Complete Installation Verification
+
+After applying all fixes:
+
+```bash
+# Check service status
+sudo systemctl status archie
+
+# Check logs for errors
+sudo journalctl -u archie -n 50
+
+# Test API endpoint
+curl http://localhost:8090/health
+
+# Check drive mount
+df -h | grep archie
+mountpoint -q /mnt/archie && echo "Drive mounted" || echo "Drive not mounted"
+
+# Test web interface
+curl -I http://localhost:8090
+```
