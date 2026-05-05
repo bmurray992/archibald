@@ -97,22 +97,45 @@
     </div>
 
     <script>
+        let csrfToken = null;
+
+        // Fetch CSRF token on page load
+        async function fetchCsrfToken() {
+            try {
+                const response = await fetch('/auth/csrf-token', { credentials: 'same-origin' });
+                const data = await response.json();
+                csrfToken = data.csrf_token;
+            } catch (error) {
+                console.error('Failed to fetch CSRF token:', error);
+            }
+        }
+
+        // Fetch CSRF token when page loads
+        fetchCsrfToken();
+
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
+            // Ensure we have a CSRF token
+            if (!csrfToken) {
+                await fetchCsrfToken();
+            }
+
             const formData = new FormData(e.target);
             const loginData = {
                 username: formData.get('username'),
                 password: formData.get('password'),
-                rememberMe: formData.get('rememberMe') === 'on'
+                rememberMe: formData.get('rememberMe') === 'on',
+                csrf_token: csrfToken
             };
 
             try {
-                const response = await fetch('/auth/login-simple', {
+                const response = await fetch('/auth/login', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
+                    credentials: 'same-origin',
                     body: JSON.stringify(loginData)
                 });
 
@@ -125,8 +148,10 @@
                     window.location.href = '/web/archivist';
                 } else {
                     // Show error
-                    document.getElementById('errorText').textContent = result.message || 'Login failed';
+                    document.getElementById('errorText').textContent = result.detail || result.message || 'Login failed';
                     document.getElementById('loginError').style.display = 'flex';
+                    // Refresh CSRF token on error
+                    fetchCsrfToken();
                 }
             } catch (error) {
                 document.getElementById('errorText').textContent = 'Connection error. Please try again.';

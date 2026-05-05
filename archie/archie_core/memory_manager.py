@@ -288,43 +288,69 @@ class MemoryManager:
         """Get statistics about stored memories"""
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.cursor()
-            
-            # Total entries
+
+            # Total entries (not archived)
             cursor.execute("SELECT COUNT(*) FROM memory_entries WHERE archived = FALSE")
             total_entries = cursor.fetchone()[0]
-            
+
+            # Archived entries count
+            cursor.execute("SELECT COUNT(*) FROM memory_entries WHERE archived = TRUE")
+            archived_count = cursor.fetchone()[0]
+
             # Entries by type
             cursor.execute("""
-                SELECT entry_type, COUNT(*) 
-                FROM memory_entries 
-                WHERE archived = FALSE 
+                SELECT entry_type, COUNT(*)
+                FROM memory_entries
+                WHERE archived = FALSE
                 GROUP BY entry_type
             """)
             by_type = dict(cursor.fetchall())
-            
+
+            # Entries by assistant
+            cursor.execute("""
+                SELECT COALESCE(assistant_id, 'unknown'), COUNT(*)
+                FROM memory_entries
+                WHERE archived = FALSE
+                GROUP BY assistant_id
+            """)
+            by_assistant = dict(cursor.fetchall())
+
+            # Recent activity (last 24 hours)
+            day_ago = (datetime.now() - timedelta(hours=24)).isoformat()
+            cursor.execute("""
+                SELECT COUNT(*) FROM memory_entries
+                WHERE timestamp >= ? AND archived = FALSE
+            """, (day_ago,))
+            recent_24h = cursor.fetchone()[0]
+
             # Recent activity (last 7 days)
             week_ago = (datetime.now() - timedelta(days=7)).isoformat()
             cursor.execute("""
-                SELECT COUNT(*) FROM memory_entries 
+                SELECT COUNT(*) FROM memory_entries
                 WHERE timestamp >= ? AND archived = FALSE
             """, (week_ago,))
-            recent_activity = cursor.fetchone()[0]
-            
+            recent_7d = cursor.fetchone()[0]
+
             # Database size
             cursor.execute("PRAGMA page_count")
             page_count = cursor.fetchone()[0]
             cursor.execute("PRAGMA page_size")
             page_size = cursor.fetchone()[0]
             db_size_mb = (page_count * page_size) / (1024 * 1024)
-            
+
             stats = {
                 "total_entries": total_entries,
-                "entries_by_type": by_type,
-                "recent_activity_7d": recent_activity,
+                "archived": archived_count,
+                "by_type": by_type,
+                "by_assistant": by_assistant,
+                "recent_24h": recent_24h,
+                "recent_7d": recent_7d,
+                "entries_by_type": by_type,  # Keep for backwards compatibility
+                "recent_activity_7d": recent_7d,  # Keep for backwards compatibility
                 "database_size_mb": round(db_size_mb, 2),
                 "last_updated": datetime.now().isoformat()
             }
-            
+
             logger.info(f"📊 Archie: Current stats - {total_entries} entries, {db_size_mb:.1f}MB")
             return stats
     

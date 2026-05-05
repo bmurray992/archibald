@@ -15,6 +15,21 @@ logger = logging.getLogger(__name__)
 
 CURRENT_SCHEMA_VERSION = 2
 
+
+def _json_default(obj):
+    """JSON encoder default for non-standard types (datetime, set, etc.)."""
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, (set, frozenset)):
+        return list(obj)
+    raise TypeError(f"Object of type {obj.__class__.__name__} is not JSON serializable")
+
+
+def _dumps(value: Any) -> str:
+    """JSON dumps that tolerates datetimes inside entity payloads."""
+    return json.dumps(value, default=_json_default)
+
+
 class SearchResults(list):
     """List-like search result with pagination metadata."""
     def __init__(self, items: List[Dict[str, Any]], total_count: int, has_more: bool):
@@ -389,29 +404,39 @@ class Database:
     
     def insert_entity(self, entity: Dict[str, Any]) -> str:
         """Insert a new entity"""
-        metadata_json = json.dumps(entity.get('metadata')) if entity.get('metadata') is not None else None
+        metadata_json = _dumps(entity.get('metadata')) if entity.get('metadata') is not None else None
+        # `created`/`updated` may arrive as datetime; convert to unix int.
+        created_val = entity.get('created', int(time.time()))
+        if isinstance(created_val, datetime):
+            created_val = int(created_val.timestamp())
+        updated_val = entity.get('updated', int(time.time()))
+        if isinstance(updated_val, datetime):
+            updated_val = int(updated_val.timestamp())
+        occurred_val = entity.get('occurred_at')
+        if isinstance(occurred_val, datetime):
+            occurred_val = int(occurred_val.timestamp())
         with self.transaction() as conn:
             conn.execute("""
                 INSERT INTO entities (id, type, payload, created, updated, occurred_at,
                                     plugin_name, domain, metadata,
                                     tags, assistant_id, sensitive, archived)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 entity['id'],
                 entity['type'],
-                json.dumps(entity['payload']),
-                entity.get('created', int(time.time())),
-                entity.get('updated', int(time.time())),
-                entity.get('occurred_at'),
+                _dumps(entity['payload']),
+                created_val,
+                updated_val,
+                occurred_val,
                 entity.get('plugin_name'),
                 entity.get('domain'),
                 metadata_json,
-                json.dumps(entity.get('tags', [])),
+                _dumps(entity.get('tags', [])),
                 entity.get('assistant_id', 'archie'),
                 entity.get('sensitive', False),
                 entity.get('archived', False)
             ))
-        
+
         return entity['id']
     
     def update_entity(self, entity_id: str, updates: Dict[str, Any]) -> bool:
@@ -439,14 +464,17 @@ class Database:
                 "domain = ?",
                 "metadata = ?"
             ]
+            occurred_val = updates.get('occurred_at')
+            if isinstance(occurred_val, datetime):
+                occurred_val = int(occurred_val.timestamp())
             params = [
-                json.dumps(payload),
+                _dumps(payload),
                 int(time.time()),
-                json.dumps(updates.get('tags', [])),
-                updates.get('occurred_at'),
+                _dumps(updates.get('tags', [])),
+                occurred_val,
                 updates.get('plugin_name'),
                 updates.get('domain'),
-                json.dumps(updates.get('metadata')) if updates.get('metadata') is not None else None
+                _dumps(updates.get('metadata')) if updates.get('metadata') is not None else None
             ]
             
             conn.execute(

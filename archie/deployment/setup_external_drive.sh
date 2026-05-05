@@ -11,7 +11,7 @@ echo ""
 # Configuration
 DRIVE_LABEL="Archie"
 MOUNT_POINT="/mnt/archie"
-ARCHIE_USER="pi"  # Change if using different user
+ARCHIE_USER="${SUDO_USER:-bwm9492}"  # Use the user who ran sudo, default to bwm9492
 FILESYSTEM="exfat"
 
 # Colors for output
@@ -27,9 +27,11 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 # Install ExFAT support if not already installed
+# Note: On Debian Bookworm+, exfat-utils is replaced by exfatprogs
+# and exfat-fuse is no longer needed (kernel has native support since 5.4)
 echo "📦 Installing ExFAT support..."
 apt update
-apt install -y exfat-fuse exfat-utils
+apt install -y exfatprogs || apt install -y exfat-fuse exfat-utils
 
 echo "⚠️  WARNING: This script will prepare an external drive for ArchieOS"
 echo "⚠️  Looking for drive labeled 'Archie' or will help you set it up"

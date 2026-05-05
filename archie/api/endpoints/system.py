@@ -437,6 +437,90 @@ async def list_auth_tokens(
         )
 
 
+@router.get("/activity-log", response_model=SystemResponse)
+async def get_activity_log(
+    limit: int = Query(20, ge=1, le=100, description="Number of recent activities to return"),
+    personality: ArchiePersonality = Depends(get_personality),
+    token_name: str = Depends(require_auth("read"))
+):
+    """Get recent system activity log entries"""
+    try:
+        import sqlite3
+        import os
+        from uuid import uuid4
+
+        activities = []
+        db_path = os.getenv("ARCHIE_DATABASE_PATH", "storage/db/long_memory.sqlite3")
+
+        # Try to get recent activities from audit_log if it exists
+        try:
+            with sqlite3.connect(db_path) as conn:
+                cursor = conn.cursor()
+
+                # Check if audit_log table exists
+                cursor.execute("""
+                    SELECT name FROM sqlite_master
+                    WHERE type='table' AND name='audit_log'
+                """)
+
+                if cursor.fetchone():
+                    cursor.execute("""
+                        SELECT id, timestamp, action, details, token_name
+                        FROM audit_log
+                        ORDER BY timestamp DESC
+                        LIMIT ?
+                    """, (limit,))
+
+                    for row in cursor.fetchall():
+                        activities.append({
+                            "id": str(row[0]) if row[0] else str(uuid4()),
+                            "timestamp": row[1],
+                            "action": row[2] or "system_event",
+                            "entity_type": "system",
+                            "details": row[3] or ""
+                        })
+
+                # Also get recent memory entries as activities
+                cursor.execute("""
+                    SELECT id, timestamp, entry_type, content
+                    FROM memory_entries
+                    ORDER BY timestamp DESC
+                    LIMIT ?
+                """, (limit,))
+
+                for row in cursor.fetchall():
+                    activities.append({
+                        "id": str(row[0]),
+                        "timestamp": row[1],
+                        "action": f"Memory stored: {row[2]}",
+                        "entity_type": "memory",
+                        "entity_id": str(row[0]),
+                        "details": (row[3][:50] + "...") if row[3] and len(row[3]) > 50 else row[3]
+                    })
+
+        except Exception as db_err:
+            # If database access fails, return empty activities
+            pass
+
+        # Sort by timestamp and limit
+        activities.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        activities = activities[:limit]
+
+        return SystemResponse(
+            success=True,
+            message=f"Retrieved {len(activities)} recent activities",
+            data={"activities": activities},
+            archie_says=f"Here are the {len(activities)} most recent activities in the system."
+        )
+
+    except Exception as e:
+        return SystemResponse(
+            success=False,
+            message=f"Failed to get activity log: {str(e)}",
+            archie_says=personality.format_response("error")
+        )
+
+
 @router.get("/storage/analysis", response_model=SystemResponse)
 async def get_storage_analysis(
     prune_mgr: PruneManager = Depends(get_prune_manager),
@@ -446,25 +530,195 @@ async def get_storage_analysis(
     """Get detailed storage analysis and recommendations"""
     try:
         analysis = prune_mgr.get_storage_analysis()
-        
+
         recommendations = analysis.get("recommendations", [])
         tiers = analysis.get("tiers", {})
-        
+
         if recommendations:
             archie_comment = f"I've analyzed the storage tiers and have {len(recommendations)} recommendations for optimization."
         else:
             archie_comment = "Excellent! The storage system is optimally organized with no immediate recommendations."
-        
+
         return SystemResponse(
             success=True,
             message="Storage analysis completed",
             data=analysis,
             archie_says=archie_comment
         )
-        
+
     except Exception as e:
         return SystemResponse(
             success=False,
             message=f"Storage analysis failed: {str(e)}",
+            archie_says=personality.format_response("error")
+        )
+
+
+@router.get("/metrics", response_model=SystemResponse)
+async def get_system_metrics(
+    personality: ArchiePersonality = Depends(get_personality),
+    token_name: str = Depends(require_auth("read"))
+):
+    """Get comprehensive system metrics including CPU, memory, disk, network, and hardware sensors"""
+    import os
+    import subprocess
+
+    try:
+        metrics = {
+            "cpu": {
+                "usage": 0.0,
+                "cores": os.cpu_count() or 4,
+                "load_avg": [0.0, 0.0, 0.0]
+            },
+            "memory": {
+                "total": 0,
+                "used": 0,
+                "free": 0,
+                "available": 0,
+                "swap_total": 0,
+                "swap_used": 0
+            },
+            "disk": {
+                "total": 0,
+                "used": 0,
+                "free": 0,
+                "percent": 0.0
+            },
+            "network": {
+                "bytes_in": 0,
+                "bytes_out": 0,
+                "latency": 0,
+                "connected": True
+            },
+            "hardware": {
+                "cpu_temp": 0.0,
+                "throttled": False,
+                "voltage": "OK",
+                "disk_health": "Healthy"
+            }
+        }
+
+        # Get CPU load average (Unix only)
+        try:
+            load_avg = os.getloadavg()
+            metrics["cpu"]["load_avg"] = list(load_avg)
+            # Estimate CPU usage from load average
+            cores = metrics["cpu"]["cores"]
+            metrics["cpu"]["usage"] = min(100.0, (load_avg[0] / cores) * 100)
+        except (OSError, AttributeError):
+            pass
+
+        # Get memory info from /proc/meminfo (Linux)
+        try:
+            with open('/proc/meminfo', 'r') as f:
+                meminfo = {}
+                for line in f:
+                    parts = line.split(':')
+                    if len(parts) == 2:
+                        key = parts[0].strip()
+                        value = parts[1].strip().split()[0]
+                        meminfo[key] = int(value) * 1024  # Convert KB to bytes
+
+                metrics["memory"]["total"] = meminfo.get("MemTotal", 0)
+                metrics["memory"]["free"] = meminfo.get("MemFree", 0)
+                metrics["memory"]["available"] = meminfo.get("MemAvailable", meminfo.get("MemFree", 0))
+                metrics["memory"]["used"] = metrics["memory"]["total"] - metrics["memory"]["available"]
+                metrics["memory"]["swap_total"] = meminfo.get("SwapTotal", 0)
+                metrics["memory"]["swap_used"] = meminfo.get("SwapTotal", 0) - meminfo.get("SwapFree", 0)
+        except (FileNotFoundError, IOError):
+            pass
+
+        # Get disk usage for storage directory
+        try:
+            storage_path = os.getenv("ARCHIE_STORAGE_PATH", "storage")
+            statvfs = os.statvfs(storage_path)
+            metrics["disk"]["total"] = statvfs.f_blocks * statvfs.f_frsize
+            metrics["disk"]["free"] = statvfs.f_bavail * statvfs.f_frsize
+            metrics["disk"]["used"] = metrics["disk"]["total"] - metrics["disk"]["free"]
+            metrics["disk"]["percent"] = (metrics["disk"]["used"] / metrics["disk"]["total"]) * 100 if metrics["disk"]["total"] > 0 else 0
+        except (OSError, FileNotFoundError):
+            pass
+
+        # Get network stats from /proc/net/dev (Linux)
+        try:
+            with open('/proc/net/dev', 'r') as f:
+                lines = f.readlines()[2:]  # Skip header lines
+                for line in lines:
+                    parts = line.split()
+                    interface = parts[0].rstrip(':')
+                    if interface not in ('lo', 'docker0') and not interface.startswith('veth'):
+                        metrics["network"]["bytes_in"] += int(parts[1])
+                        metrics["network"]["bytes_out"] += int(parts[9])
+        except (FileNotFoundError, IOError, IndexError):
+            pass
+
+        # Check network connectivity
+        try:
+            import socket
+            socket.create_connection(("8.8.8.8", 53), timeout=3)
+            metrics["network"]["connected"] = True
+        except (socket.timeout, socket.error):
+            metrics["network"]["connected"] = False
+
+        # Get Raspberry Pi specific hardware info
+        # CPU Temperature
+        try:
+            with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
+                temp = int(f.read().strip()) / 1000.0
+                metrics["hardware"]["cpu_temp"] = round(temp, 1)
+        except (FileNotFoundError, IOError, ValueError):
+            pass
+
+        # Check throttling status (Pi specific)
+        try:
+            result = subprocess.run(
+                ['vcgencmd', 'get_throttled'],
+                capture_output=True,
+                text=True,
+                timeout=5
+            )
+            if result.returncode == 0:
+                # throttled=0x0 means no throttling
+                throttled_hex = result.stdout.strip().split('=')[1]
+                throttled_val = int(throttled_hex, 16)
+                metrics["hardware"]["throttled"] = throttled_val != 0
+
+                # Check voltage
+                if throttled_val & 0x1:
+                    metrics["hardware"]["voltage"] = "Under-voltage detected"
+                elif throttled_val & 0x10000:
+                    metrics["hardware"]["voltage"] = "Under-voltage occurred"
+                else:
+                    metrics["hardware"]["voltage"] = "OK"
+        except (subprocess.TimeoutExpired, FileNotFoundError, Exception):
+            pass
+
+        # Determine overall status message
+        warnings = []
+        if metrics["hardware"]["cpu_temp"] > 70:
+            warnings.append("high CPU temperature")
+        if metrics["hardware"]["throttled"]:
+            warnings.append("CPU throttling active")
+        if metrics["cpu"]["usage"] > 80:
+            warnings.append("high CPU load")
+        if metrics["disk"]["percent"] > 90:
+            warnings.append("low disk space")
+
+        if warnings:
+            archie_comment = f"System metrics collected. Attention needed: {', '.join(warnings)}."
+        else:
+            archie_comment = "All system metrics are within normal parameters. The hardware is running smoothly!"
+
+        return SystemResponse(
+            success=True,
+            message="System metrics retrieved",
+            data=metrics,
+            archie_says=archie_comment
+        )
+
+    except Exception as e:
+        return SystemResponse(
+            success=False,
+            message=f"Failed to get system metrics: {str(e)}",
             archie_says=personality.format_response("error")
         )

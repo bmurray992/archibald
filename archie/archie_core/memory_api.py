@@ -285,16 +285,242 @@ async def search_memories(
     }
 
 
+def _coerce_datetime(value: Any) -> Optional[datetime]:
+    """Best-effort parse of a value to a datetime. Returns None if not parseable."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, (int, float)):
+        try:
+            return datetime.fromtimestamp(float(value))
+        except Exception:
+            return None
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return None
+        # Handle trailing Z (UTC indicator) which fromisoformat doesn't accept
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        try:
+            return datetime.fromisoformat(s)
+        except Exception:
+            try:
+                # Try date-only format
+                return datetime.strptime(s, "%Y-%m-%d")
+            except Exception:
+                return None
+    return None
+
+
+def _normalize_percy_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Normalize a Percy-style /api/memory/upsert payload into the strict
+    MemoryUpsertRequest shape expected internally.
+
+    Percy sends:
+        {
+          "entity_type": "event"|"task"|"email_thread"|"contact"|"transaction",
+          "plugin_name": "calendar"|"tasks"|"contacts"|"finance",
+          "device_id": "percy",
+          "data": { source_id, title/name, ... domain-specific fields ... }
+        }
+
+    The internal MemoryUpsertRequest shape uses {type, entity, plugin_name, ...}
+    where entity must conform to the typed entity model.
+
+    This function:
+      - Detects Percy-style payloads (presence of "entity_type" or "data")
+      - Maps fields to the strict model (e.g., source_id -> id, start_time -> start)
+      - Fills required fields with sane defaults so Pydantic validation succeeds
+      - Leaves already-strict payloads untouched
+    """
+    # Already in strict shape? Leave alone.
+    if "type" in payload and "entity" in payload and "entity_type" not in payload:
+        return payload
+
+    # Percy shape detection
+    if "entity_type" not in payload and "type" not in payload:
+        # Neither shape; nothing we can do
+        return payload
+
+    entity_type = payload.get("entity_type") or payload.get("type")
+    plugin_name = payload.get("plugin_name") or payload.get("plugin") or payload.get("domain")
+    device_id = payload.get("device_id") or payload.get("assistant_id")
+    data = payload.get("data") or payload.get("entity") or {}
+
+    if not isinstance(data, dict):
+        data = {}
+
+    # Build the strict entity dict by mapping Percy fields -> strict model fields
+    source_id = data.get("source_id") or data.get("id")
+    # Fall back to a uuid if no source_id provided
+    entity_id = str(source_id) if source_id else str(uuid.uuid4())
+    # Namespace by plugin to reduce collisions across domains
+    if source_id and plugin_name and not str(source_id).startswith(f"{plugin_name}:"):
+        entity_id = f"{plugin_name}:{source_id}"
+
+    now = datetime.utcnow()
+    occurred_at_raw = data.get("occurred_at") or payload.get("occurred_at")
+
+    entity: Dict[str, Any] = {
+        "id": entity_id,
+        "created": _coerce_datetime(data.get("created")) or now,
+        "updated": _coerce_datetime(data.get("updated")) or now,
+    }
+
+    if entity_type == "event":
+        start = (
+            _coerce_datetime(data.get("start"))
+            or _coerce_datetime(data.get("start_time"))
+            or _coerce_datetime(occurred_at_raw)
+            or now
+        )
+        end = (
+            _coerce_datetime(data.get("end"))
+            or _coerce_datetime(data.get("end_time"))
+            or start
+        )
+        entity.update({
+            "title": data.get("title") or data.get("name") or "Untitled Event",
+            "start": start,
+            "end": end,
+            "location": data.get("location"),
+            "source": data.get("source") or plugin_name or "calendar",
+        })
+        # Pass through optional/extended fields if provided
+        for opt in ("all_day", "recurring", "rrule", "reminder_minutes",
+                    "conference_url", "status", "attendees_hash"):
+            if opt in data:
+                entity[opt] = data[opt]
+
+    elif entity_type == "task":
+        due = _coerce_datetime(data.get("due") or data.get("due_date"))
+        entity.update({
+            "title": data.get("title") or "Untitled Task",
+            "status": data.get("status") or "todo",
+            "priority": data.get("priority") or "medium",
+            "plugin_source": data.get("plugin_source") or plugin_name,
+        })
+        if due is not None:
+            entity["due"] = due
+        for opt in ("description", "project", "tags", "assigned_to",
+                    "completed_at", "recurring", "rrule"):
+            if opt in data:
+                entity[opt] = data[opt]
+
+    elif entity_type == "contact":
+        emails = data.get("emails") or ([data["email"]] if data.get("email") else [])
+        phones = data.get("phones") or ([data["phone"]] if data.get("phone") else [])
+        entity.update({
+            "display_name": (
+                data.get("display_name")
+                or data.get("name")
+                or data.get("full_name")
+                or "Unknown"
+            ),
+            "emails": emails,
+            "phones": phones,
+            "relations": data.get("relations") or [],
+        })
+        for opt in ("organization", "title", "address", "notes", "tags"):
+            if opt in data:
+                entity[opt] = data[opt]
+        bday = _coerce_datetime(data.get("birthday"))
+        if bday:
+            entity["birthday"] = bday
+
+    elif entity_type == "transaction":
+        date_val = (
+            _coerce_datetime(data.get("date"))
+            or _coerce_datetime(occurred_at_raw)
+            or now
+        )
+        entity.update({
+            "date": date_val,
+            "amount": float(data.get("amount") or 0.0),
+            "currency": data.get("currency") or "USD",
+            "account": data.get("account") or "unknown",
+            "category": data.get("category"),
+            "memo": data.get("memo") or data.get("description"),
+        })
+        for opt in ("merchant", "pending", "tags", "receipt_path",
+                    "split_amount", "reimbursable"):
+            if opt in data:
+                entity[opt] = data[opt]
+
+    elif entity_type == "email_thread":
+        first_ts = (
+            _coerce_datetime(data.get("first_ts"))
+            or _coerce_datetime(occurred_at_raw)
+            or now
+        )
+        last_ts = (
+            _coerce_datetime(data.get("last_ts"))
+            or first_ts
+        )
+        entity.update({
+            "subject": data.get("subject") or data.get("title") or "(no subject)",
+            "participants": data.get("participants") or [],
+            "first_ts": first_ts,
+            "last_ts": last_ts,
+            "message_count": int(data.get("message_count") or 1),
+        })
+        for opt in ("unread_count", "has_attachments", "labels", "importance"):
+            if opt in data:
+                entity[opt] = data[opt]
+
+    else:
+        # Unknown / not-yet-mapped types: fall back to passing data through
+        # and let downstream validation decide.
+        entity.update({k: v for k, v in data.items() if k not in entity})
+
+    # Convert datetimes inside the entity dict back to a JSON-friendly form
+    # (Pydantic models will accept either, but Percy's data may include strings
+    # we've already converted above).
+
+    normalized = {
+        "type": entity_type,
+        "entity": entity,
+        "tags": payload.get("tags") or [],
+        "sensitive": bool(payload.get("sensitive", False)),
+        "plugin_name": plugin_name,
+        "domain": payload.get("domain"),
+        "metadata": payload.get("metadata"),
+        "assistant_id": device_id,
+    }
+    if occurred_at_raw is not None:
+        normalized["occurred_at"] = _coerce_datetime(occurred_at_raw)
+    return normalized
+
+
 @router.post("/upsert")
 async def upsert_entity(
-    request: MemoryUpsertRequest,
+    payload: Dict[str, Any],
     device_info: Dict[str, Any] = Depends(require_device_auth("memory.write"))
 ):
-    """Create or update an entity"""
-    
+    """
+    Create or update an entity.
+
+    Accepts two payload shapes:
+
+    1. Strict (existing internal): {type, entity, tags, sensitive, plugin_name, ...}
+       where `entity` conforms to the typed model (Event/Task/Contact/...).
+
+    2. Percy v2.2 plugin shape (Phase 36):
+       {entity_type, plugin_name, device_id, data: {source_id, title, ...}}
+
+    Both are accepted; Percy-style payloads are normalized into the strict shape.
+    """
+
     try:
+        normalized = _normalize_percy_payload(payload or {})
+        # Validate via the strict request model now that we've normalized
+        request = MemoryUpsertRequest(**normalized)
+
         memory_manager = get_memory_manager()
-        
+
         entity_id = await memory_manager.upsert_entity(
             entity_type=request.type,
             entity_data=request.entity,
@@ -306,13 +532,15 @@ async def upsert_entity(
             metadata=request.metadata,
             occurred_at=int(request.occurred_at.timestamp()) if request.occurred_at else None
         )
-        
+
         return {
             'success': True,
-            'data': {'entity_id': entity_id},
+            'data': {'entity_id': entity_id, 'id': entity_id},
             'message': f"Entity {request.type.value} saved successfully"
         }
-        
+
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid upsert payload: {e}")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

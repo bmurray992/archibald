@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archie — Brand Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Brand colors */
+    --archie-bg:      #F8F9FB;
+    --archie-surface: #F1EFF8;
+    --archie-soft:    #EDEBF5;
+    --archie-purple:  #5B3E9D;
+    --archie-orange:  #F5793B;
+    --archie-dark:    #1C1C1E;
+    --archie-gray:    #D2D3D9;
+    --success-glow:   #10B981;
+    --error-glow:     #EF4444;
+
+    /* Purple gradient (from logo doc) */
+    --gradient-purple: linear-gradient(135deg, #8B5CF6 0%, #5B3E9D 50%, #4C1D95 100%);
+
+    /* Text */
+    --text-primary:   #1C1C1E;
+    --text-secondary: rgba(28,28,30,.7);
+    --text-tertiary:  rgba(28,28,30,.5);
+    --text-muted:     #64748b;
+    --text-on-purple: rgba(255,255,255,.9);
+
+    /* Borders */
+    --border-default: var(--archie-gray);
+    --border-subtle:  rgba(91,62,157,.12);
+    --border-focus:   var(--archie-orange);
+
+    /* Radius (Moleskine "vault" tokens) */
+    --radius-sm:    6px;
+    --radius-md:    8px;
+    --radius-vault: 12px;   /* default for cards */
+    --radius-lg:    16px;
+    --radius-modal: 28px;
+
+    /* Shadows */
+    --shadow-glow-orange: 0 0 12px rgba(245,121,59,.2);
+    --shadow-card-hover:  0 4px 20px rgba(91,62,157,.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--archie-bg);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .page-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  section {
+    padding: 80px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  section:first-of-type { border-top: none; }
+
+  /* Section header */
+  .section-eyebrow {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .section-eyebrow .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--archie-orange);
+    letter-spacing: .12em;
+  }
+  .section-eyebrow .label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+  section h2 {
+    font-size: clamp(32px, 4.5vw, 48px);
+    line-height: 1.1;
+    margin-bottom: 20px;
+    max-width: 22ch;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+  section .lede {
+    font-size: 17px;
+    color: var(--text-secondary);
+    max-width: 60ch;
+    margin-bottom: 48px;
+  }
+
+  /* === HERO === */
+  .hero {
+    padding: 96px 0 64px;
+    border-top: none;
+  }
+  .hero-inner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .hero-mark {
+    width: 160px;
+    height: 160px;
+  }
+  .hero h1 {
+    font-size: clamp(48px, 7vw, 88px);
+    line-height: .95;
+    letter-spacing: 0.01em;
+    font-weight: 700;
+    margin: 0 0 16px;
+    text-transform: uppercase;
+  }
+  .hero .subtitle {
+    font-size: 19px;
+    color: var(--text-secondary);
+    max-width: 50ch;
+    margin: 0;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 36px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .hero-meta span { color: var(--text-secondary); }
+
+  /* === Specimen cards === */
+  .specimen-grid {
+    display: grid;
+    gap: 20px;
+  }
+  .specimen-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .specimen-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 800px) {
+    .specimen-grid.cols-3, .specimen-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .specimen {
+    border-radius: var(--radius-vault);
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    background: white;
+  }
+  .specimen .canvas {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+  .specimen .canvas.bg-paper   { background: var(--archie-bg); }
+  .specimen .canvas.bg-surface { background: var(--archie-surface); }
+  .specimen .canvas.bg-purple  { background: var(--archie-purple); }
+  .specimen .canvas.bg-dark    { background: var(--archie-dark); }
+  .specimen .canvas.bg-navy    { background: #152F53; }
+  .specimen .canvas.bg-white   { background: white; }
+  .specimen .meta {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid var(--border-subtle);
+    background: white;
+  }
+  .specimen .meta .name { font-weight: 500; font-size: 13px; }
+  .specimen .meta .hex {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-tertiary);
+  }
+  .specimen-mark { width: 65%; max-width: 160px; aspect-ratio: 1; }
+  .specimen-lockup-h { width: 85%; max-width: 320px; }
+  .specimen-lockup-v { width: 75%; max-width: 220px; }
+
+  /* === Color === */
+  .scale-row {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .scale-row .swatch {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 5px;
+  }
+  .scale-row .swatch .lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    background: rgba(0,0,0,.5);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .scale-row .swatch.light .lbl { background: rgba(255,255,255,.85); color: var(--text-primary); }
+  .scale-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 28px;
+    margin-bottom: 8px;
+  }
+  .scale-label h4 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .scale-label .desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+
+  /* Token table */
+  .token-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .token-table th, .token-table td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .token-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+  .token-table tr:last-child td { border: none; }
+  .token-table .tok {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--archie-purple);
+  }
+  .token-table .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .token-table .swatch-inline {
+    width: 22px; height: 22px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  /* === Typography === */
+  .type-specimen {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .type-specimen:last-child { border: none; }
+  .type-specimen .ts-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text-tertiary);
+  }
+  .type-specimen .ts-meta strong { color: var(--text-primary); font-weight: 600; }
+
+  /* === Components preview === */
+  .component-block {
+    background: white;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-vault);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .component-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+  /* Sidebar preview */
+  .sidebar-demo {
+    width: 100%;
+    max-width: 320px;
+    background: var(--archie-purple);
+    border-radius: var(--radius-vault);
+    padding: 24px 0;
+    color: var(--text-on-purple);
+  }
+  .sidebar-demo .nav-item {
+    padding: 12px 24px;
+    font-size: 14px;
+    border-left: 4px solid transparent;
+    cursor: pointer;
+    transition: all .3s cubic-bezier(.4, 0, .2, 1);
+  }
+  .sidebar-demo .nav-item.active {
+    border-left-color: var(--archie-orange);
+    background: rgba(255,255,255,.15);
+  }
+  .sidebar-demo .nav-item:hover:not(.active) {
+    box-shadow: inset 4px 0 0 var(--archie-orange);
+    background: rgba(255,255,255,.05);
+  }
+  /* Card */
+  .archie-card {
+    background: var(--archie-surface);
+    border: 1px solid var(--archie-gray);
+    border-radius: var(--radius-vault);
+    padding: 1.5rem;
+    transition: all .3s cubic-bezier(.4, 0, .2, 1);
+  }
+  .archie-card:hover {
+    border-color: var(--archie-orange);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+  /* Buttons */
+  .btn-primary {
+    background: var(--archie-dark);
+    background-image: linear-gradient(135deg, #2A2A2D 0%, #1C1C1E 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-vault);
+    padding: 12px 24px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .3s cubic-bezier(.4, 0, .2, 1);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: var(--shadow-glow-orange), 0 4px 12px rgba(0,0,0,.15);
+  }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--archie-purple);
+    color: var(--archie-purple);
+    border-radius: var(--radius-vault);
+    padding: 12px 24px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .3s cubic-bezier(.4, 0, .2, 1);
+  }
+  .btn-secondary:hover {
+    background: var(--archie-purple);
+    color: white;
+  }
+  /* Tag */
+  .tag {
+    display: inline-block;
+    background: var(--archie-soft);
+    color: var(--archie-purple);
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
+  /* Status pill */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.success { background: rgba(16,185,129,.12); color: var(--success-glow); }
+  .pill.error   { background: rgba(239,68,68,.12);  color: var(--error-glow); }
+
+  /* Footer */
+  footer {
+    padding: 56px 0 80px;
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-tertiary);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  footer .footer-mark {
+    width: 36px; height: 36px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== SVG SYMBOL DEFS ========== -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <linearGradient id="archieFlame" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#E5512C"/>
+      <stop offset="55%" stop-color="#F5793B"/>
+      <stop offset="100%" stop-color="#F9A825"/>
+    </linearGradient>
+
+    <clipPath id="brazClipRim">
+      <path d="M 0 0 L 1024 0 L 1024 700 L 842 700 Q 512 750, 182 700 L 0 700 Z"/>
+    </clipPath>
+
+    <symbol id="brazier-mark" viewBox="0 0 1024 1024">
+      <g clip-path="url(#brazClipRim)">
+        <g transform="translate(255.46 210.67) scale(1.6712 1.1141) translate(-396 -359)">
+          <path transform="translate(486 371)" fill="url(#archieFlame)" d="m0 0h1l1 29 3 17 7 25 10 25 14 29 16 27 16 23 11 15 9 12 16 21 14 18 14 19 13 18 13 20 10 18 8 16 9 19 9 25 6 24 4 24 1 11v26l-2 20-4 20-7 21-8 16-10 16-13 15-14 13-11 8-2-1 2-5 2-15v-15l-3-24-6-26-8-23-13-27-11-18-13-18-13-16-9-11-12-14-14-15-10-11-9-11-11-11-7-8-12-13-11-14-11-13-18-27-8-14-7-15-6-18-4-22v-36l3-21 7-25 8-22 10-20 10-16 10-13 12-14z"/>
+          <path transform="translate(466 707)" fill="url(#archieFlame)" d="m0 0 4 3 2 28 4 20 5 15 8 17 12 19 13 17 13 16 13 17 11 15 10 15 11 19 11 23 6 18 4 17 2 21-1 22-4 20-6 17-8 15-8 11-10 11h-2l2-14v-16l-4-20-8-21-9-17-8-12-11-15-9-11-10-11-7-8-12-13-7-8-15-16-9-11-11-15-9-16-6-14-4-18v-23l4-20 9-24 10-20 15-22 7-9z"/>
+        </g>
+      </g>
+      <path d="M 182 700 Q 512 750, 842 700 Q 862 830, 702 920 L 322 920 Q 162 830, 182 700 Z" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="brazier-mark-mono" viewBox="0 0 1024 1024">
+      <g clip-path="url(#brazClipRim)">
+        <g transform="translate(255.46 210.67) scale(1.6712 1.1141) translate(-396 -359)">
+          <path transform="translate(486 371)" fill="currentColor" d="m0 0h1l1 29 3 17 7 25 10 25 14 29 16 27 16 23 11 15 9 12 16 21 14 18 14 19 13 18 13 20 10 18 8 16 9 19 9 25 6 24 4 24 1 11v26l-2 20-4 20-7 21-8 16-10 16-13 15-14 13-11 8-2-1 2-5 2-15v-15l-3-24-6-26-8-23-13-27-11-18-13-18-13-16-9-11-12-14-14-15-10-11-9-11-11-11-7-8-12-13-11-14-11-13-18-27-8-14-7-15-6-18-4-22v-36l3-21 7-25 8-22 10-20 10-16 10-13 12-14z"/>
+          <path transform="translate(466 707)" fill="currentColor" d="m0 0 4 3 2 28 4 20 5 15 8 17 12 19 13 17 13 16 13 17 11 15 10 15 11 19 11 23 6 18 4 17 2 21-1 22-4 20-6 17-8 15-8 11-10 11h-2l2-14v-16l-4-20-8-21-9-17-8-12-11-15-9-11-10-11-7-8-12-13-7-8-15-16-9-11-11-15-9-16-6-14-4-18v-23l4-20 9-24 10-20 15-22 7-9z"/>
+        </g>
+      </g>
+      <path d="M 182 700 Q 512 750, 842 700 Q 862 830, 702 920 L 322 920 Q 162 830, 182 700 Z" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="archie-wordmark" viewBox="0 0 3629 700">
+      <path transform="translate(0 700) scale(1 -1)" d="M20 0 212 700H421L613 0H489L447 160H186L144 0ZM214 270H419L325 625H308Z"/>
+      <path transform="translate(683.0 700) scale(1 -1)" d="M69 0V700H368Q434 700 483.0 677.0Q532 654 559.5 612.5Q587 571 587 513V502Q587 437 556.0 398.0Q525 359 481 341V325Q520 323 542.5 298.0Q565 273 565 231V0H445V214Q445 239 431.5 254.5Q418 270 388 270H190V0ZM190 379H356Q408 379 437.5 406.5Q467 434 467 480V489Q467 536 438.0 563.5Q409 591 356 591H190Z"/>
+      <path transform="translate(1365.0 700) scale(1 -1)" d="M332 -14Q204 -14 128.0 58.5Q52 131 52 267V433Q52 569 128.0 641.5Q204 714 332 714Q460 714 529.5 644.0Q599 574 599 452V446H481V455Q481 521 444.5 563.5Q408 606 332 606Q258 606 215.5 560.5Q173 515 173 435V265Q173 186 215.5 140.0Q258 94 332 94Q408 94 444.5 136.5Q481 179 481 245V262H599V248Q599 126 529.5 56.0Q460 -14 332 -14Z"/>
+      <path transform="translate(2058.0 700) scale(1 -1)" d="M69 0V700H190V406H466V700H587V0H466V296H190V0Z"/>
+      <path transform="translate(2764.0 700) scale(1 -1)" d="M69 0V700H190V0Z"/>
+      <path transform="translate(3073.0 700) scale(1 -1)" d="M69 0V700H515V591H190V407H487V298H190V109H520V0Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page-wrap">
+
+<!-- ========== 01 HERO ========== -->
+<section class="hero">
+  <div class="hero-inner">
+    <svg class="hero-mark" style="color: var(--archie-purple)"><use href="#brazier-mark"/></svg>
+    <div>
+      <h1>Archie Brand Kit</h1>
+      <p class="subtitle">A reference for the modern archivist — mark, color, type, and components for every surface Archie lives on.</p>
+      <div class="hero-meta">
+        <div>Version <span>1.0</span></div>
+        <div>Maintainer <span>bryan-w-murray.com</span></div>
+        <div>April <span>2026</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 02 IDENTITY ========== -->
+<section>
+  <div class="section-eyebrow">
+    <span class="num">01</span>
+    <span class="label">Identity</span>
+  </div>
+  <h2>The kept fire of return.</h2>
+  <p class="lede">Archie is a personal intelligence vault — clean and minimal like a Moleskine, warmer than Notion, more deliberate than search. The mark is a <strong>brazier</strong>: a fire bowl that holds Percy's flame. Percy generates the spark; Archie keeps it.</p>
+
+  <div class="specimen-grid cols-3" style="grid-template-columns: 1fr 1fr 1fr">
+    <div>
+      <div class="component-label">Personality</div>
+      <p style="margin:0; font-size:15px; color:var(--text-secondary)">Authoritative. Quiet. Considered. A vault that respects the materials it holds.</p>
+    </div>
+    <div>
+      <div class="component-label">Voice</div>
+      <p style="margin:0; font-size:15px; color:var(--text-secondary)">Warm but precise. Like a librarian who knows their stacks. No marketing voice.</p>
+    </div>
+    <div>
+      <div class="component-label">Posture</div>
+      <p style="margin:0; font-size:15px; color:var(--text-secondary)">Paper-white default. Generous space. Purple authority, orange spark of activity.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 03 THE MARK ========== -->
+<section>
+  <div class="section-eyebrow">
+    <span class="num">02</span>
+    <span class="label">The Mark</span>
+  </div>
+  <h2>A brazier holding Percy's flame.</h2>
+  <p class="lede">Hestia's brazier — a fire bowl with Percy's exact two-flame composition burning inside. The flame is widened and slid into the bowl so the curl reads at the rim, the body rises above. Family unity by literal shared flame: Percy is the spark, Archie is the keeper.</p>
+
+  <h3 class="component-label" style="margin-top: 8px; margin-bottom: 16px">Primary mark on backgrounds</h3>
+  <div class="specimen-grid cols-4">
+    <div class="specimen">
+      <div class="canvas bg-paper"><svg class="specimen-mark" style="color: var(--archie-purple)"><use href="#brazier-mark"/></svg></div>
+      <div class="meta"><span class="name">Paper</span><span class="hex">#F8F9FB</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-surface"><svg class="specimen-mark" style="color: var(--archie-purple)"><use href="#brazier-mark"/></svg></div>
+      <div class="meta"><span class="name">Surface</span><span class="hex">#F1EFF8</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-purple"><svg class="specimen-mark" style="color: white"><use href="#brazier-mark"/></svg></div>
+      <div class="meta"><span class="name">Purple</span><span class="hex">#5B3E9D</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-dark"><svg class="specimen-mark" style="color: white"><use href="#brazier-mark"/></svg></div>
+      <div class="meta"><span class="name">Dark</span><span class="hex">#1C1C1E</span></div>
+    </div>
+  </div>
+
+  <h3 class="component-label" style="margin-top: 48px; margin-bottom: 16px">Lockups</h3>
+  <div class="specimen-grid cols-3">
+    <div class="specimen">
+      <div class="canvas bg-paper" style="aspect-ratio: 16/9">
+        <svg class="specimen-lockup-h" viewBox="0 0 873.6 200" style="color: var(--archie-purple)">
+          <use href="#brazier-mark" x="0" y="0" width="200" height="200"/>
+          <use href="#archie-wordmark" x="228" y="30" width="673.6" height="130" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Horizontal · color</span><span class="hex">on paper</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-purple" style="aspect-ratio: 16/9">
+        <svg class="specimen-lockup-h" viewBox="0 0 873.6 200" style="color: white">
+          <use href="#brazier-mark" x="0" y="0" width="200" height="200"/>
+          <use href="#archie-wordmark" x="228" y="30" width="673.6" height="130" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Horizontal · light</span><span class="hex">on purple</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-dark" style="aspect-ratio: 16/9">
+        <svg class="specimen-lockup-h" viewBox="0 0 873.6 200" style="color: white">
+          <use href="#brazier-mark" x="0" y="0" width="200" height="200"/>
+          <use href="#archie-wordmark" x="228" y="30" width="673.6" height="130" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Horizontal · light</span><span class="hex">on dark</span></div>
+    </div>
+
+    <div class="specimen">
+      <div class="canvas bg-paper">
+        <svg class="specimen-lockup-v" viewBox="0 0 415 396" style="color: var(--archie-purple)">
+          <use href="#brazier-mark" x="67.5" y="0" width="280" height="280"/>
+          <use href="#archie-wordmark" x="0" y="316" width="415" height="80" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Vertical · color</span><span class="hex">on paper</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-purple">
+        <svg class="specimen-lockup-v" viewBox="0 0 415 396" style="color: white">
+          <use href="#brazier-mark" x="67.5" y="0" width="280" height="280"/>
+          <use href="#archie-wordmark" x="0" y="316" width="415" height="80" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Vertical · light</span><span class="hex">on purple</span></div>
+    </div>
+    <div class="specimen">
+      <div class="canvas bg-surface">
+        <svg class="specimen-lockup-v" viewBox="0 0 415 396" style="color: var(--archie-purple)">
+          <use href="#brazier-mark-mono" x="67.5" y="0" width="280" height="280"/>
+          <use href="#archie-wordmark" x="0" y="316" width="415" height="80" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="meta"><span class="name">Vertical · mono</span><span class="hex">all-purple</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 04 COLOR ========== -->
+<section>
+  <div class="section-eyebrow">
+    <span class="num">03</span>
+    <span class="label">Color</span>
+  </div>
+  <h2>Purple wisdom, orange activation.</h2>
+  <p class="lede">Two colors carry the entire emotional weight of the brand. Purple = authority, depth, considered judgment — the resting state. Orange = energy, focus, the active spark — used sparingly for moments of attention.</p>
+
+  <table class="token-table">
+    <thead><tr><th>Token</th><th></th><th>Hex</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tok">--archie-bg</span></td><td><span class="swatch-inline" style="background:#F8F9FB"></span></td><td class="val">#F8F9FB</td><td>Paper white — page background</td></tr>
+      <tr><td><span class="tok">--archie-surface</span></td><td><span class="swatch-inline" style="background:#F1EFF8"></span></td><td class="val">#F1EFF8</td><td>Lavender-tinted — cards</td></tr>
+      <tr><td><span class="tok">--archie-soft</span></td><td><span class="swatch-inline" style="background:#EDEBF5"></span></td><td class="val">#EDEBF5</td><td>Tag clouds, subtle fills</td></tr>
+      <tr><td><span class="tok">--archie-purple</span></td><td><span class="swatch-inline" style="background:#5B3E9D"></span></td><td class="val">#5B3E9D</td><td>Primary accent — sidebar, brand mark, links</td></tr>
+      <tr><td><span class="tok">--archie-orange</span></td><td><span class="swatch-inline" style="background:#F5793B"></span></td><td class="val">#F5793B</td><td>Secondary accent — focus, hover, the spark</td></tr>
+      <tr><td><span class="tok">--archie-dark</span></td><td><span class="swatch-inline" style="background:#1C1C1E"></span></td><td class="val">#1C1C1E</td><td>Body text, primary buttons</td></tr>
+      <tr><td><span class="tok">--archie-gray</span></td><td><span class="swatch-inline" style="background:#D2D3D9"></span></td><td class="val">#D2D3D9</td><td>Default borders</td></tr>
+      <tr><td><span class="tok">--success-glow</span></td><td><span class="swatch-inline" style="background:#10B981"></span></td><td class="val">#10B981</td><td>Success states</td></tr>
+      <tr><td><span class="tok">--error-glow</span></td><td><span class="swatch-inline" style="background:#EF4444"></span></td><td class="val">#EF4444</td><td>Error states</td></tr>
+    </tbody>
+  </table>
+
+  <div class="scale-label" style="margin-top: 48px"><h4>Purple gradient</h4><span class="desc">logo + hero accents</span></div>
+  <div style="height: 100px; border-radius: var(--radius-vault); background: linear-gradient(135deg, #8B5CF6 0%, #5B3E9D 50%, #4C1D95 100%); border: 1px solid var(--border-subtle)"></div>
+  <p class="mono" style="font-size: 11px; color: var(--text-tertiary); margin-top: 8px">linear-gradient(135deg, #8B5CF6 0%, #5B3E9D 50%, #4C1D95 100%)</p>
+</section>
+
+<!-- ========== 05 TYPOGRAPHY ========== -->
+<section>
+  <div class="section-eyebrow">
+    <span class="num">04</span>
+    <span class="label">Typography</span>
+  </div>
+  <h2>Geometric. Warm. Mono for facts.</h2>
+  <p class="lede">Three faces. Strict hierarchy. Space Grotesk gives display copy and headings their geometric authority — set in uppercase with generous tracking. Plus Jakarta Sans handles body text. JetBrains Mono is reserved for code, paths, and tokens.</p>
+
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Display</strong></div><span>Space Grotesk</span><span>SemiBold 600</span><span>UPPERCASE · 0.05em · 56px</span></div>
+    <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:48px; letter-spacing:0.05em; text-transform:uppercase; line-height:1.1">A vault for personal intelligence</div>
+  </div>
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Heading 1</strong></div><span>Space Grotesk</span><span>SemiBold 600</span><span>UPPERCASE · 32px</span></div>
+    <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:32px; letter-spacing:0.04em; text-transform:uppercase">Recent Captures</div>
+  </div>
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Heading 2</strong></div><span>Space Grotesk</span><span>Medium 500</span><span>24px</span></div>
+    <div style="font-family:'Space Grotesk',sans-serif; font-weight:500; font-size:24px">Tagged this week</div>
+  </div>
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Body</strong></div><span>Plus Jakarta Sans</span><span>Regular 400</span><span>16px / 1.6</span></div>
+    <div style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:400; font-size:16px; line-height:1.6; max-width: 60ch; color: var(--text-secondary)">Archie's body voice is warm, direct, and clear. Plus Jakarta Sans has open apertures that read well at small sizes and a soft personality that contrasts nicely with Space Grotesk's geometric formality in headers.</div>
+  </div>
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Caption</strong></div><span>Plus Jakarta Sans</span><span>Medium 500</span><span>13px</span></div>
+    <div style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:500; font-size:13px; color: var(--text-tertiary)">Captured 3 hours ago · Tagged research, methodology</div>
+  </div>
+  <div class="type-specimen">
+    <div class="ts-meta"><div><strong>Mono</strong></div><span>JetBrains Mono</span><span>Regular 400</span><span>13px</span></div>
+    <div class="mono" style="font-size: 13px; color: var(--text-secondary)">~/archie/captures/2026/04/<strong style="color: var(--archie-purple)">methodology-notes.md</strong></div>
+  </div>
+</section>
+
+<!-- ========== 06 COMPONENTS ========== -->
+<section>
+  <div class="section-eyebrow">
+    <span class="num">05</span>
+    <span class="label">Components</span>
+  </div>
+  <h2>Sidebar, cards, and the spark of orange.</h2>
+  <p class="lede">Archie's UI vocabulary is small and disciplined: a purple sidebar, lavender-tinted cards, dark-gradient buttons, and a single orange accent that activates on focus or hover. Almost no shadows in rest state — orange glows do the work of indicating interactivity.</p>
+
+  <div class="specimen-grid" style="grid-template-columns: 1fr 1fr; gap: 24px">
+
+    <!-- Sidebar -->
+    <div>
+      <div class="component-label">Sidebar — 300px wide</div>
+      <div class="component-block" style="padding: 0; overflow: hidden">
+        <div class="sidebar-demo" style="max-width:none">
+          <div class="nav-item">Recent</div>
+          <div class="nav-item active">Captures</div>
+          <div class="nav-item">Tags</div>
+          <div class="nav-item">Search</div>
+        </div>
+      </div>
+      <p class="mono" style="font-size: 11px; color: var(--text-tertiary)">bg: --archie-purple · text: white/.9 · active: 4px orange left-border + white/.15 bg</p>
+    </div>
+
+    <!-- Card -->
+    <div>
+      <div class="component-label">Card — radius-vault</div>
+      <div class="component-block" style="padding: 0; background: transparent; border: none">
+        <div class="archie-card">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--archie-purple); margin-bottom: 8px">Capture · 04.30</div>
+          <div style="font-size: 16px; font-weight: 500; margin-bottom: 6px">Notes from Whitehead seminar</div>
+          <div style="font-size: 13px; color: var(--text-tertiary)">3 ideas, 2 quotes, 1 unresolved question</div>
+        </div>
+      </div>
+      <p class="mono" style="font-size: 11px; color: var(--text-tertiary)">bg: --archie-surface · 1px --archie-gray · radius-vault (12px)</p>
+    </div>
+
+    <!-- Buttons -->
+    <div>
+      <div class="component-label">Buttons</div>
+      <div class="component-block" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+        <button class="btn-primary">Save capture</button>
+        <button class="btn-secondary">Cancel</button>
+      </div>
+      <p class="mono" style="font-size: 11px; color: var(--text-tertiary)">primary: --archie-dark gradient · secondary: 1px --archie-purple outline · hover: lift + scale + orange glow</p>
+    </div>
+
+    <!-- Tags + Pills -->
+    <div>
+      <div class="component-label">Tags &amp; status</div>
+      <div class="component-block">
+        <div style="margin-bottom: 14px">
+          <span class="tag">methodology</span>
+          <span class="tag">epistemology</span>
+          <span class="tag">research</span>
+        </div>
+        <div>
+          <span class="pill success">Indexed</span>
+          <span class="pill error">Sync error</span>
+        </div>
+      </div>
+      <p class="mono" style="font-size: 11px; color: var(--text-tertiary)">tags: --archie-soft bg · pills: 12% opacity tinted bg</p>
+    </div>
+  </div>
+
+  <h3 class="component-label" style="margin-top: 48px; margin-bottom: 16px">Shape &amp; motion</h3>
+  <table class="token-table">
+    <tbody>
+      <tr><td><span class="tok">--radius-sm</span></td><td class="val">6px</td><td>Pills, chips</td></tr>
+      <tr><td><span class="tok">--radius-md</span></td><td class="val">8px</td><td>Inputs</td></tr>
+      <tr><td><span class="tok">--radius-vault</span></td><td class="val">12px</td><td>Cards, buttons (default)</td></tr>
+      <tr><td><span class="tok">--radius-lg</span></td><td class="val">16px</td><td>Hero panels, large surfaces</td></tr>
+      <tr><td><span class="tok">--radius-modal</span></td><td class="val">28px</td><td>Modals only</td></tr>
+      <tr><td colspan="3" style="padding-top: 24px; padding-bottom: 4px; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color: var(--text-tertiary)">Motion</td></tr>
+      <tr><td><span class="tok">--ease-archie</span></td><td class="val">cubic-bezier(.4, 0, .2, 1)</td><td>Default — everything transitions over 0.3s</td></tr>
+      <tr><td><span class="tok">--shadow-glow-orange</span></td><td class="val">0 0 12px rgba(245,121,59,.2)</td><td>Focus + hover indicator (the only shadow)</td></tr>
+      <tr><td><span class="tok">--modal-slide-in</span></td><td class="val">translateY(-50px) scale(.95)</td><td>Modals enter from above with subtle scale</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ========== FOOTER ========== -->
+<footer>
+  <div style="display:flex; align-items:center; gap:12px">
+    <svg class="footer-mark" style="color: var(--archie-purple)"><use href="#brazier-mark"/></svg>
+    <div>
+      <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; color:var(--text-secondary); font-size:13px; text-transform:uppercase; letter-spacing:.06em">Archie Brand Kit</div>
+      <div style="font-size:12px; color:var(--text-tertiary); font-family:'JetBrains Mono',monospace">v1.0 · April 2026</div>
+    </div>
+  </div>
+  <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.06em; text-transform:uppercase">
+    bryan-w-murray.com
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

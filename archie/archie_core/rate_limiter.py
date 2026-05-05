@@ -21,11 +21,11 @@ class RateLimiter:
         
         # Rate limiting rules (requests per window in seconds)
         self._rules = {
-            'login': (5, 300),      # 5 attempts per 5 minutes
-            'api_general': (100, 60),  # 100 requests per minute
-            'memory_store': (50, 60),  # 50 memory stores per minute
-            'search': (30, 60),      # 30 searches per minute
-            'memory_sync': (20, 60)   # 20 sync batches per minute
+            'login': (30, 60),          # 30 attempts per minute (generous for personal use)
+            'api_general': (300, 60),   # 300 requests per minute
+            'memory_store': (100, 60),  # 100 memory stores per minute
+            'search': (120, 60),        # 120 searches per minute
+            'memory_sync': (40, 60)     # 40 sync batches per minute
         }
     
     def is_allowed(self, client_id: str, endpoint_type: str = 'api_general') -> Tuple[bool, int]:
@@ -79,6 +79,11 @@ class RateLimiter:
         if client_id in self._requests:
             del self._requests[client_id]
             logger.info(f"Rate limit reset for {client_id}")
+
+    def reset_all(self):
+        """Reset all rate limits (useful on server restart)"""
+        self._requests.clear()
+        logger.info("All rate limits reset")
 
 
 # Global rate limiter instance

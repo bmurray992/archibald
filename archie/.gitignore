@@ -76,3 +76,20 @@ test_output/
 coverage.xml
 .coverage
 .pytest_cache/
+
+# SQLite WAL/SHM transient files
+*.sqlite3-shm
+*.sqlite3-wal
+*.sqlite3-journal
+
+# Auth token store (contains bcrypt hashes specific to this deployment)
+config/auth_tokens.json
+
+# Pip install artifacts (e.g. files named like "=4.7.0")
+=*
+
+# Frontend build artifacts
+archivist-ui/node_modules/
+archivist-ui/dist/
+archivist-ui/*.tsbuildinfo
+archivist-ui/package-lock.json

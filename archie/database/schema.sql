@@ -73,6 +73,132 @@ CREATE TABLE IF NOT EXISTS assistant_tokens (
     active BOOLEAN DEFAULT TRUE
 );
 
+-- Device registration for Percy and other clients
+CREATE TABLE IF NOT EXISTS devices (
+    id TEXT PRIMARY KEY,  -- UUID hex string
+    name TEXT NOT NULL,
+    public_key_pem TEXT,  -- PEM-encoded public key (optional)
+    permissions TEXT NOT NULL DEFAULT 'read,write',  -- Comma-separated permissions
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    metadata JSON
+);
+
+CREATE INDEX IF NOT EXISTS idx_devices_name ON devices(name);
+CREATE INDEX IF NOT EXISTS idx_devices_active ON devices(is_active);
+
+-- User accounts for web login
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    full_name TEXT,
+    email TEXT,
+    permissions TEXT NOT NULL DEFAULT 'read,write',  -- Comma-separated permissions
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_login DATETIME,
+    is_active BOOLEAN DEFAULT TRUE
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+-- User settings and preferences
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id INTEGER PRIMARY KEY,
+    -- Account settings
+    display_name TEXT,
+    avatar_url TEXT,
+    timezone TEXT DEFAULT 'UTC',
+    language TEXT DEFAULT 'en',
+    -- Appearance settings
+    theme_mode TEXT DEFAULT 'dark',  -- 'dark', 'light', 'system'
+    accent_color TEXT DEFAULT 'purple',
+    density TEXT DEFAULT 'comfortable',  -- 'cozy', 'comfortable', 'compact'
+    reduce_motion BOOLEAN DEFAULT FALSE,
+    high_contrast BOOLEAN DEFAULT FALSE,
+    -- Notification settings
+    notifications_json TEXT DEFAULT '{}',  -- JSON for detailed notification prefs
+    quiet_hours_start TEXT,  -- HH:MM format
+    quiet_hours_end TEXT,
+    digest_frequency TEXT DEFAULT 'weekly',  -- 'daily', 'weekly', 'monthly', 'never'
+    digest_time TEXT DEFAULT '09:00',
+    -- Privacy settings
+    analytics_opt_in BOOLEAN DEFAULT TRUE,
+    personalization_opt_in BOOLEAN DEFAULT TRUE,
+    data_retention_days INTEGER DEFAULT 365,
+    -- Advanced settings
+    debug_mode BOOLEAN DEFAULT FALSE,
+    logging_level TEXT DEFAULT 'normal',  -- 'normal', 'verbose', 'debug'
+    experimental_features_json TEXT DEFAULT '{}',
+    -- Timestamps
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Trigger to update settings timestamp
+CREATE TRIGGER IF NOT EXISTS update_settings_timestamp AFTER UPDATE ON user_settings
+BEGIN
+    UPDATE user_settings SET updated_at = CURRENT_TIMESTAMP WHERE user_id = NEW.user_id;
+END;
+
+-- Device pairing sessions (temporary, expire after use)
+CREATE TABLE IF NOT EXISTS pairing_sessions (
+    id TEXT PRIMARY KEY,  -- UUID
+    pairing_code TEXT NOT NULL UNIQUE,
+    expected_device_type TEXT DEFAULT 'assistant',
+    expected_device_name TEXT,
+    status TEXT DEFAULT 'pending',  -- 'pending', 'completed', 'expired'
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    completed_device_id TEXT,  -- Set when pairing completes
+    FOREIGN KEY (completed_device_id) REFERENCES devices(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pairing_code ON pairing_sessions(pairing_code);
+CREATE INDEX IF NOT EXISTS idx_pairing_status ON pairing_sessions(status);
+
+-- API keys for external integrations
+CREATE TABLE IF NOT EXISTS api_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    key_hash TEXT NOT NULL,
+    key_prefix TEXT NOT NULL,  -- First 8 chars for identification
+    permissions TEXT DEFAULT 'read',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME,
+    last_used DATETIME,
+    is_active BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_keys_user ON api_keys(user_id);
+CREATE INDEX IF NOT EXISTS idx_api_keys_prefix ON api_keys(key_prefix);
+
+-- Connected integrations (OAuth tokens, etc.)
+CREATE TABLE IF NOT EXISTS integrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,  -- 'google', 'spotify', 'notion', etc.
+    access_token_encrypted TEXT,
+    refresh_token_encrypted TEXT,
+    token_expires_at DATETIME,
+    scopes TEXT,
+    settings_json TEXT DEFAULT '{}',
+    connected_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_sync DATETIME,
+    status TEXT DEFAULT 'active',  -- 'active', 'error', 'disconnected'
+    error_message TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE(user_id, provider)
+);
+
+CREATE INDEX IF NOT EXISTS idx_integrations_user ON integrations(user_id);
+CREATE INDEX IF NOT EXISTS idx_integrations_provider ON integrations(provider);
+
 -- Audit log for security and access tracking
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

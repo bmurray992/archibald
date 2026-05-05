@@ -22,9 +22,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         csp_policy = (
             "default-src 'self'; "
             "script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "img-src 'self' data: blob:; "
-            "font-src 'self'; "
+            "font-src 'self' https://fonts.gstatic.com; "
             "connect-src 'self'; "
             "frame-ancestors 'none'; "
             "base-uri 'self';"
@@ -91,8 +91,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.rate_limiter = get_rate_limiter()
     
     async def dispatch(self, request: Request, call_next) -> Response:
-        # Skip rate limiting for static files and health checks
-        if request.url.path.startswith("/static") or request.url.path == "/health":
+        # Skip rate limiting for static files, health checks, favicon, archivist assets, and device registration
+        if (
+            request.url.path.startswith("/static")
+            or request.url.path == "/health"
+            or request.url.path.endswith("/favicon.ico")
+            or request.url.path.startswith("/archivist")
+            or request.url.path == "/"
+            or request.url.path == "/auth/register_device"
+            or request.url.path == "/auth/renew_device"
+        ):
             return await call_next(request)
         
         # Get client identifier

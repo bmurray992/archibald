@@ -6,6 +6,7 @@ cryptography
 httpx
 python-multipart
 passlib[bcrypt]
+bcrypt>=4.0.0,<4.3.0
 python-jose[cryptography]
 pytest
 pytest-asyncio
@@ -25,6 +26,7 @@ tenacity
 humanize
 aiosqlite
 aiofiles
+geoip2>=4.7.0  # GeoIP lookup for security center
 
 # OCR and document processing
 pillow
@@ -32,13 +34,6 @@ pytesseract
 pdfminer.six
 pypdf
 python-magic
-
-# RRULE scheduling
-python-rrule
-rrule
-
-# Image processing
-imagemagick
 
 # Optional dependencies
 # sqlite-vss  # For vector search (if enabled)

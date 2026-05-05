@@ -97,12 +97,35 @@ class ArchiveDesktop {
         // Filter controls
         this.bindFilterControls();
 
+        // Security controls
+        this.bindSecurityControls();
+
+        // Logout button
+        document.getElementById('logoutBtn')?.addEventListener('click', () => this.logout());
+
         // Close modal on outside click
         window.addEventListener('click', (e) => {
             if (e.target.classList.contains('modal')) {
                 this.hideUploadModal();
             }
         });
+    }
+
+    /**
+     * Logout user
+     */
+    async logout() {
+        try {
+            await fetch('/auth/logout', {
+                method: 'POST',
+                credentials: 'same-origin'
+            });
+            localStorage.removeItem('archie_token');
+            window.location.href = '/auth/login';
+        } catch (error) {
+            console.error('Logout failed:', error);
+            window.location.href = '/auth/login';
+        }
     }
 
     /**
@@ -143,6 +166,72 @@ class ArchiveDesktop {
         tierFilter?.addEventListener('change', () => this.loadFileGrid());
         memoryTypeFilter?.addEventListener('change', () => this.loadMemories());
         memorySearch?.addEventListener('input', () => this.loadMemories());
+    }
+
+    /**
+     * Bind security controls
+     */
+    bindSecurityControls() {
+        // Activity filters
+        document.getElementById('activityTimeFilter')?.addEventListener('change', () =>
+            this.loadAuthActivity(1));
+        document.getElementById('activityTypeFilter')?.addEventListener('change', () =>
+            this.loadAuthActivity(1));
+
+        // Pagination
+        document.getElementById('prevActivityPage')?.addEventListener('click', () => {
+            if (this.securityActivityPage > 1) {
+                this.loadAuthActivity(this.securityActivityPage - 1);
+            }
+        });
+        document.getElementById('nextActivityPage')?.addEventListener('click', () => {
+            this.loadAuthActivity((this.securityActivityPage || 1) + 1);
+        });
+
+        // Export button
+        document.getElementById('exportAuditBtn')?.addEventListener('click', () => {
+            const format = prompt('Export format (json or csv):', 'json');
+            if (format === 'json' || format === 'csv') {
+                this.exportAuditLog(format);
+            }
+        });
+
+        // Lockdown buttons
+        document.getElementById('enableLockdownBtn')?.addEventListener('click', () =>
+            this.enableLockdown());
+        document.getElementById('disableLockdownBtn')?.addEventListener('click', () =>
+            this.disableLockdown());
+
+        // Revoke all sessions
+        document.getElementById('revokeAllSessionsBtn')?.addEventListener('click', () =>
+            this.revokeAllSessions());
+
+        // Block IP form
+        document.getElementById('blockIpBtn')?.addEventListener('click', () => {
+            const ip = document.getElementById('blockIpInput')?.value;
+            const reason = document.getElementById('blockIpReason')?.value;
+            if (ip) {
+                this.blockIP(ip, reason || 'Manual block');
+                document.getElementById('blockIpInput').value = '';
+                document.getElementById('blockIpReason').value = '';
+            }
+        });
+
+        // View failed link
+        document.getElementById('viewFailedLink')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('activityTypeFilter').value = 'login_failure';
+            this.loadAuthActivity(1);
+        });
+
+        // Review suspicious link
+        document.getElementById('reviewSuspiciousLink')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const feedCard = document.getElementById('suspiciousFeedCard');
+            if (feedCard) {
+                feedCard.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
     }
 
     /**
@@ -213,6 +302,9 @@ class ArchiveDesktop {
                 break;
             case 'system':
                 this.loadSystemInfo();
+                break;
+            case 'security':
+                this.loadSecurityOverview();
                 break;
         }
     }
@@ -1306,17 +1398,675 @@ class ArchiveDesktop {
         setTimeout(() => {
             toast.style.transform = 'translateX(400px) scale(0.8)';
             toast.style.opacity = '0';
-            
+
             setTimeout(() => {
                 container.removeChild(toast);
             }, 400);
         }, duration);
     }
+
+    // =========================================================================
+    // Security Center Methods
+    // =========================================================================
+
+    /**
+     * Load security overview and all security data
+     */
+    async loadSecurityOverview() {
+        try {
+            // Load all security data in parallel
+            await Promise.all([
+                this.fetchSecurityOverview(),
+                this.loadAuthActivity(1),
+                this.loadSecurityDevices(),
+                this.loadActiveSessions(),
+                this.loadSecurityRules(),
+                this.loadLockdownStatus(),
+                this.loadBlockedIPs()
+            ]);
+        } catch (error) {
+            console.error('Failed to load security overview:', error);
+            this.showToast('Failed to load security data', 'error');
+        }
+    }
+
+    /**
+     * Fetch and display security overview stats
+     */
+    async fetchSecurityOverview() {
+        try {
+            const response = await fetch('/api/security/overview');
+            if (!response.ok) throw new Error('Failed to fetch overview');
+
+            const data = await response.json();
+
+            // Update last login
+            if (data.last_login) {
+                const loginTime = new Date(data.last_login.timestamp);
+                document.getElementById('lastLoginTime').textContent = this.formatRelativeTime(loginTime);
+                const location = data.last_login.geo_city
+                    ? `${data.last_login.geo_city}, ${data.last_login.geo_country}`
+                    : data.last_login.geo_country || data.last_login.ip;
+                document.getElementById('lastLoginLocation').textContent = location;
+            }
+
+            // Update failed attempts
+            document.getElementById('failedAttempts').textContent = data.failed_attempts_24h;
+            const failedCard = document.getElementById('failedAttemptsCard');
+            if (data.failed_attempts_24h > 0) {
+                failedCard.querySelector('.overview-icon').classList.add('warning');
+            } else {
+                failedCard.querySelector('.overview-icon').classList.remove('warning');
+            }
+
+            // Update suspicious events
+            document.getElementById('suspiciousEvents').textContent = data.suspicious_events_7d;
+            const suspiciousCard = document.getElementById('suspiciousCard');
+            const suspiciousFeed = document.getElementById('suspiciousFeedCard');
+            if (data.suspicious_events_7d > 0) {
+                suspiciousCard.querySelector('.overview-icon').classList.add('critical');
+                suspiciousFeed.style.display = 'block';
+                this.loadSuspiciousEvents();
+            } else {
+                suspiciousCard.querySelector('.overview-icon').classList.remove('critical');
+                suspiciousFeed.style.display = 'none';
+            }
+
+            // Update security state
+            const stateEl = document.getElementById('securityState');
+            stateEl.textContent = data.current_state.charAt(0).toUpperCase() + data.current_state.slice(1);
+            stateEl.className = `overview-value state-badge ${data.current_state}`;
+
+            // Update lockdown status text
+            document.getElementById('lockdownStatus').textContent =
+                data.lockdown_enabled ? 'Lockdown active' : 'System normal';
+
+            // Update nav badge
+            const badge = document.getElementById('securityBadge');
+            if (data.suspicious_events_7d > 0 || data.unread_notifications > 0) {
+                badge.textContent = data.suspicious_events_7d + data.unread_notifications;
+                badge.style.display = 'inline-flex';
+            } else {
+                badge.style.display = 'none';
+            }
+
+        } catch (error) {
+            console.error('Failed to fetch security overview:', error);
+        }
+    }
+
+    /**
+     * Load authentication activity table
+     */
+    async loadAuthActivity(page = 1) {
+        this.securityActivityPage = page;
+
+        try {
+            const timeFilter = document.getElementById('activityTimeFilter')?.value || '24h';
+            const typeFilter = document.getElementById('activityTypeFilter')?.value || '';
+
+            // Calculate date range
+            let dateFrom = new Date();
+            if (timeFilter === '24h') dateFrom.setHours(dateFrom.getHours() - 24);
+            else if (timeFilter === '7d') dateFrom.setDate(dateFrom.getDate() - 7);
+            else if (timeFilter === '30d') dateFrom.setDate(dateFrom.getDate() - 30);
+
+            let url = `/api/security/events?page=${page}&limit=20&date_from=${dateFrom.toISOString()}`;
+            if (typeFilter) url += `&event_type=${typeFilter}`;
+
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to fetch events');
+
+            const data = await response.json();
+            this.renderActivityTable(data.events);
+
+            // Update pagination
+            document.getElementById('activityPageInfo').textContent =
+                `Page ${data.page} of ${Math.ceil(data.total / data.limit) || 1}`;
+            document.getElementById('prevActivityPage').disabled = page <= 1;
+            document.getElementById('nextActivityPage').disabled = !data.has_more;
+
+        } catch (error) {
+            console.error('Failed to load auth activity:', error);
+        }
+    }
+
+    /**
+     * Render activity table rows
+     */
+    renderActivityTable(events) {
+        const tbody = document.getElementById('activityTableBody');
+        if (!tbody) return;
+
+        if (events.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No events found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = events.map(event => {
+            const time = new Date(event.timestamp);
+            const location = event.geo_city
+                ? `${event.geo_city}, ${event.geo_country}`
+                : event.geo_country || '-';
+
+            let statusClass = 'status-success';
+            let statusText = 'Success';
+            if (event.event_type.includes('failure')) {
+                statusClass = 'status-failure';
+                statusText = 'Failed';
+            } else if (event.suspicious) {
+                statusClass = 'status-suspicious';
+                statusText = 'Suspicious';
+            }
+
+            const eventTypeDisplay = event.event_type
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, c => c.toUpperCase());
+
+            return `
+                <tr>
+                    <td>${this.formatRelativeTime(time)}</td>
+                    <td>${eventTypeDisplay}</td>
+                    <td><span class="${statusClass}">${statusText}</span></td>
+                    <td><code>${event.ip_address}</code></td>
+                    <td>${location}</td>
+                    <td>${event.device_id ? event.device_id.substring(0, 8) + '...' : '-'}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    /**
+     * Load suspicious events
+     */
+    async loadSuspiciousEvents() {
+        try {
+            const response = await fetch('/api/security/suspicious?limit=10');
+            if (!response.ok) throw new Error('Failed to fetch suspicious events');
+
+            const events = await response.json();
+            const list = document.getElementById('suspiciousList');
+            if (!list) return;
+
+            if (events.length === 0) {
+                list.innerHTML = '<span class="empty-state">No suspicious events</span>';
+                return;
+            }
+
+            list.innerHTML = events.map(event => {
+                const time = new Date(event.timestamp);
+                const rules = event.rules_triggered.join(', ').toUpperCase() || 'UNKNOWN';
+                const location = event.geo_city
+                    ? `${event.geo_city}, ${event.geo_country}`
+                    : event.geo_country || event.ip_address;
+
+                return `
+                    <div class="suspicious-item" data-event-id="${event.id}">
+                        <div class="suspicious-item-content">
+                            <span class="suspicious-item-rule">${rules}</span>
+                            <div class="suspicious-item-details">${event.details || event.event_type}</div>
+                            <div class="suspicious-item-meta">${this.formatRelativeTime(time)} from ${location}</div>
+                        </div>
+                        <div class="suspicious-item-actions">
+                            <button class="btn btn-warning btn-sm" onclick="archieDesktop.blockIP('${event.ip_address}')">Block IP</button>
+                            <button class="btn btn-secondary btn-sm" onclick="archieDesktop.markEventReviewed(${event.id})">Dismiss</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Failed to load suspicious events:', error);
+        }
+    }
+
+    /**
+     * Load security devices
+     */
+    async loadSecurityDevices() {
+        try {
+            const response = await fetch('/api/security/devices');
+            if (!response.ok) throw new Error('Failed to fetch devices');
+
+            const devices = await response.json();
+            const list = document.getElementById('devicesList');
+            const countEl = document.getElementById('deviceCount');
+
+            if (countEl) countEl.textContent = `${devices.length} device${devices.length !== 1 ? 's' : ''}`;
+            if (!list) return;
+
+            if (devices.length === 0) {
+                list.innerHTML = '<span class="empty-state">No registered devices</span>';
+                return;
+            }
+
+            list.innerHTML = devices.map(device => {
+                const lastSeen = device.last_seen_at ? this.formatRelativeTime(new Date(device.last_seen_at)) : 'Never';
+
+                return `
+                    <div class="device-item">
+                        <div class="device-info">
+                            <span class="device-name">${device.name}</span>
+                            <span class="device-meta">Last seen: ${lastSeen} | IP: ${device.last_known_ip || '-'}</span>
+                        </div>
+                        <div class="device-actions">
+                            <span class="trust-badge ${device.trust_level}">${device.trust_level}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Failed to load devices:', error);
+        }
+    }
+
+    /**
+     * Load active sessions
+     */
+    async loadActiveSessions() {
+        try {
+            const response = await fetch('/api/security/sessions');
+            if (!response.ok) throw new Error('Failed to fetch sessions');
+
+            const sessions = await response.json();
+            const list = document.getElementById('sessionsList');
+            if (!list) return;
+
+            if (sessions.length === 0) {
+                list.innerHTML = '<span class="empty-state">No active sessions</span>';
+                return;
+            }
+
+            list.innerHTML = sessions.map(session => {
+                const lastActivity = session.last_activity
+                    ? this.formatRelativeTime(new Date(session.last_activity))
+                    : 'Unknown';
+                const location = session.geo_city
+                    ? `${session.geo_city}, ${session.geo_country}`
+                    : session.ip_address || '-';
+
+                return `
+                    <div class="session-item ${session.is_current ? 'current' : ''}">
+                        <div class="session-info">
+                            <span class="session-device">
+                                ${session.device_name || 'Unknown Device'}
+                                ${session.is_current ? '<span class="current-badge">(Current)</span>' : ''}
+                            </span>
+                            <span class="session-meta">Active: ${lastActivity} | ${location}</span>
+                        </div>
+                        ${!session.is_current ? `
+                            <button class="btn btn-secondary btn-sm" onclick="archieDesktop.revokeSession('${session.id}')">Revoke</button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Failed to load sessions:', error);
+        }
+    }
+
+    /**
+     * Load security rules
+     */
+    async loadSecurityRules() {
+        try {
+            const response = await fetch('/api/security/rules');
+            if (!response.ok) throw new Error('Failed to fetch rules');
+
+            const rules = await response.json();
+            const grid = document.getElementById('rulesGrid');
+            if (!grid) return;
+
+            grid.innerHTML = rules.map(rule => `
+                <div class="rule-item">
+                    <div class="rule-info">
+                        <div class="rule-name">${rule.name}</div>
+                        <div class="rule-description">${rule.description || ''}</div>
+                    </div>
+                    <div class="rule-controls">
+                        <label class="toggle-switch">
+                            <input type="checkbox" ${rule.enabled ? 'checked' : ''}
+                                   onchange="archieDesktop.toggleRule('${rule.id}', this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+
+        } catch (error) {
+            console.error('Failed to load security rules:', error);
+        }
+    }
+
+    /**
+     * Toggle security rule
+     */
+    async toggleRule(ruleId, enabled) {
+        try {
+            const response = await fetch(`/api/security/rules/${ruleId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled })
+            });
+
+            if (!response.ok) throw new Error('Failed to update rule');
+            this.showToast(`Rule ${enabled ? 'enabled' : 'disabled'}`, 'success');
+
+        } catch (error) {
+            console.error('Failed to toggle rule:', error);
+            this.showToast('Failed to update rule', 'error');
+            this.loadSecurityRules(); // Reload to reset state
+        }
+    }
+
+    /**
+     * Load lockdown status
+     */
+    async loadLockdownStatus() {
+        try {
+            const response = await fetch('/api/security/lockdown');
+            if (!response.ok) throw new Error('Failed to fetch lockdown status');
+
+            const status = await response.json();
+
+            const badge = document.getElementById('lockdownBadge');
+            const reason = document.getElementById('lockdownReason');
+            const enableBtn = document.getElementById('enableLockdownBtn');
+            const disableBtn = document.getElementById('disableLockdownBtn');
+
+            if (status.enabled) {
+                badge.textContent = 'Enabled';
+                badge.className = 'status-badge enabled';
+                reason.textContent = status.reason || '';
+                enableBtn.style.display = 'none';
+                disableBtn.style.display = 'inline-flex';
+            } else {
+                badge.textContent = 'Disabled';
+                badge.className = 'status-badge disabled';
+                reason.textContent = '';
+                enableBtn.style.display = 'inline-flex';
+                disableBtn.style.display = 'none';
+            }
+
+        } catch (error) {
+            console.error('Failed to load lockdown status:', error);
+        }
+    }
+
+    /**
+     * Enable lockdown mode
+     */
+    async enableLockdown() {
+        const reasonInput = document.getElementById('lockdownReasonInput');
+        const durationSelect = document.getElementById('lockdownDuration');
+
+        const reason = reasonInput?.value || 'Manual lockdown';
+        const duration = durationSelect?.value ? parseInt(durationSelect.value) : null;
+
+        if (!confirm('Are you sure you want to enable lockdown mode? This will block access from unknown IPs.')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/security/lockdown/enable', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    reason,
+                    duration_minutes: duration,
+                    whitelist_ips: [],
+                    whitelist_devices: []
+                })
+            });
+
+            if (!response.ok) throw new Error('Failed to enable lockdown');
+
+            this.showToast('Lockdown enabled', 'warning');
+            this.loadLockdownStatus();
+            this.fetchSecurityOverview();
+
+        } catch (error) {
+            console.error('Failed to enable lockdown:', error);
+            this.showToast('Failed to enable lockdown', 'error');
+        }
+    }
+
+    /**
+     * Disable lockdown mode
+     */
+    async disableLockdown() {
+        if (!confirm('Are you sure you want to disable lockdown mode?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/security/lockdown/disable', {
+                method: 'POST'
+            });
+
+            if (!response.ok) throw new Error('Failed to disable lockdown');
+
+            this.showToast('Lockdown disabled', 'success');
+            this.loadLockdownStatus();
+            this.fetchSecurityOverview();
+
+        } catch (error) {
+            console.error('Failed to disable lockdown:', error);
+            this.showToast('Failed to disable lockdown', 'error');
+        }
+    }
+
+    /**
+     * Load blocked IPs
+     */
+    async loadBlockedIPs() {
+        try {
+            const response = await fetch('/api/security/blocked-ips');
+            if (!response.ok) throw new Error('Failed to fetch blocked IPs');
+
+            const ips = await response.json();
+            const list = document.getElementById('blockedIpsList');
+            if (!list) return;
+
+            if (ips.length === 0) {
+                list.innerHTML = '<span class="empty-state">No blocked IPs</span>';
+                return;
+            }
+
+            list.innerHTML = ips.map(ip => `
+                <div class="blocked-ip-item">
+                    <div class="blocked-ip-info">
+                        <span class="blocked-ip-address">${ip.ip_address}</span>
+                        <span class="blocked-ip-reason">${ip.reason || 'No reason'}</span>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="archieDesktop.unblockIP('${ip.ip_address}')">Unblock</button>
+                </div>
+            `).join('');
+
+        } catch (error) {
+            console.error('Failed to load blocked IPs:', error);
+        }
+    }
+
+    /**
+     * Block an IP address
+     */
+    async blockIP(ipAddress, reason = null) {
+        if (!reason) {
+            reason = prompt('Enter reason for blocking this IP:', 'Suspicious activity');
+            if (!reason) return;
+        }
+
+        try {
+            const response = await fetch('/api/security/ip/block', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip_address: ipAddress, reason })
+            });
+
+            if (!response.ok) throw new Error('Failed to block IP');
+
+            this.showToast(`IP ${ipAddress} blocked`, 'warning');
+            this.loadBlockedIPs();
+
+        } catch (error) {
+            console.error('Failed to block IP:', error);
+            this.showToast('Failed to block IP', 'error');
+        }
+    }
+
+    /**
+     * Unblock an IP address
+     */
+    async unblockIP(ipAddress) {
+        if (!confirm(`Are you sure you want to unblock ${ipAddress}?`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/security/ip/unblock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip_address: ipAddress })
+            });
+
+            if (!response.ok) throw new Error('Failed to unblock IP');
+
+            this.showToast(`IP ${ipAddress} unblocked`, 'success');
+            this.loadBlockedIPs();
+
+        } catch (error) {
+            console.error('Failed to unblock IP:', error);
+            this.showToast('Failed to unblock IP', 'error');
+        }
+    }
+
+    /**
+     * Revoke a session
+     */
+    async revokeSession(sessionId) {
+        if (!confirm('Are you sure you want to revoke this session?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/security/sessions/${sessionId}/revoke`, {
+                method: 'POST'
+            });
+
+            if (!response.ok) throw new Error('Failed to revoke session');
+
+            this.showToast('Session revoked', 'success');
+            this.loadActiveSessions();
+
+        } catch (error) {
+            console.error('Failed to revoke session:', error);
+            this.showToast('Failed to revoke session', 'error');
+        }
+    }
+
+    /**
+     * Revoke all sessions except current
+     */
+    async revokeAllSessions() {
+        if (!confirm('Are you sure you want to revoke all other sessions?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/security/sessions/revoke-all', {
+                method: 'POST'
+            });
+
+            if (!response.ok) throw new Error('Failed to revoke sessions');
+
+            const data = await response.json();
+            this.showToast(`Revoked ${data.revoked_count} session(s)`, 'success');
+            this.loadActiveSessions();
+
+        } catch (error) {
+            console.error('Failed to revoke sessions:', error);
+            this.showToast('Failed to revoke sessions', 'error');
+        }
+    }
+
+    /**
+     * Mark event as reviewed
+     */
+    async markEventReviewed(eventId) {
+        try {
+            const response = await fetch(`/api/security/events/${eventId}/review`, {
+                method: 'POST'
+            });
+
+            if (!response.ok) throw new Error('Failed to mark event reviewed');
+
+            this.showToast('Event marked as reviewed', 'success');
+            this.loadSuspiciousEvents();
+            this.fetchSecurityOverview();
+
+        } catch (error) {
+            console.error('Failed to mark event reviewed:', error);
+            this.showToast('Failed to update event', 'error');
+        }
+    }
+
+    /**
+     * Export audit log
+     */
+    async exportAuditLog(format = 'json') {
+        try {
+            const response = await fetch(`/api/security/export?format=${format}`);
+            if (!response.ok) throw new Error('Failed to export');
+
+            const blob = await response.blob();
+            const filename = `archie_audit_log.${format}`;
+
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            this.showToast(`Exported as ${filename}`, 'success');
+
+        } catch (error) {
+            console.error('Failed to export audit log:', error);
+            this.showToast('Failed to export audit log', 'error');
+        }
+    }
+
+    /**
+     * Format relative time
+     */
+    formatRelativeTime(date) {
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMins / 60);
+        const diffDays = Math.floor(diffHours / 24);
+
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays < 7) return `${diffDays}d ago`;
+
+        return date.toLocaleDateString();
+    }
 }
+
+// Store reference for global access (for onclick handlers)
+let archieDesktop;
 
 // Initialize the desktop when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new ArchiveDesktop();
+    archieDesktop = new ArchiveDesktop();
 });
 
 // Add some helpful console messages

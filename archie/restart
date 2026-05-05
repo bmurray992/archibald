@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve repo root based on this script's location (works under sudo)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${SCRIPT_DIR}"
+
+echo "Running install_local.sh from ${SCRIPT_DIR}..."
+./install_local.sh
+
+echo "Restarting archie service..."
+sudo systemctl restart archie
+
+echo "Building archivist-ui..."
+cd "${SCRIPT_DIR}/archivist-ui"
+npm run build
+
+echo "Done."

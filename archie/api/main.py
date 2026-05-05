@@ -10,19 +10,21 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
 
 from archie_core.dependency_container import get_container, init_services, shutdown_services
 from archie_core.memory_api import register_memory_routes
 from archie_core.auth import require_device_auth
-from api.endpoints import storage, system, web, auth, backup
+from api.endpoints import storage, system, web, auth, backup, settings, security
 
 # Get project paths
 PROJECT_ROOT = Path(__file__).parent.parent
 WEB_DIR = PROJECT_ROOT / "web"
 STATIC_DIR = WEB_DIR / "static"
+# Optional new React Archivist UI build output
+ARCHIVIST_UI_DIST = PROJECT_ROOT / "archivist-ui" / "dist"
 
 # Configure centralized logging
 from archie_core.logging_config import setup_archie_logging, log_security_event, log_audit_event
@@ -82,26 +84,66 @@ app.add_middleware(
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+# Serve new React-based Archivist UI at /archivist if the build exists
+if ARCHIVIST_UI_DIST.exists():
+    archivist_index = ARCHIVIST_UI_DIST / "index.html"
+
+    # Mount static assets (js, css, etc) at /archivist/assets
+    assets_dir = ARCHIVIST_UI_DIST / "assets"
+    if assets_dir.exists():
+        app.mount(
+            "/archivist/assets",
+            StaticFiles(directory=str(assets_dir)),
+            name="archivist-assets"
+        )
+
+    @app.get("/archivist", include_in_schema=False)
+    async def serve_archivist_root():
+        """Root SPA entrypoint."""
+        if archivist_index.exists():
+            return FileResponse(archivist_index)
+        raise HTTPException(status_code=404, detail="Archie UI not built")
+
+    @app.get("/archivist/{full_path:path}", include_in_schema=False)
+    async def serve_archivist_spa(full_path: str):
+        """SPA fallback for the new Archivist UI - serves index.html for all routes."""
+        # Check if it's a static file request first
+        static_file = ARCHIVIST_UI_DIST / full_path
+        if static_file.exists() and static_file.is_file():
+            return FileResponse(static_file)
+        # Otherwise serve index.html for SPA routing
+        if archivist_index.exists():
+            return FileResponse(archivist_index)
+        raise HTTPException(status_code=404, detail="Archie UI not built")
+
+    @app.get("/web/archivist", include_in_schema=False)
+    async def archivist_legacy_redirect():
+        """Redirect legacy /web/archivist to new /archivist."""
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url="/archivist", status_code=307)
+
 # Include routers
 app.include_router(auth.router)
+app.include_router(settings.router)
 app.include_router(storage.router)
 app.include_router(system.router)
 app.include_router(web.router)
 app.include_router(backup.router)
+app.include_router(security.router)
 # Register memory API routes (typed entity CRUD + sync endpoints)
 register_memory_routes(app)
 
 # Root redirect to login page
 @app.get("/")
 async def root_redirect():
-    """Redirect root to login page"""
+    """Redirect root to new React login page"""
     from fastapi.responses import RedirectResponse
-    return RedirectResponse(url="/auth/login", status_code=302)
+    return RedirectResponse(url="/archivist/login", status_code=302)
 
-# Add redirect from /archivist to /web/archivist for convenience
-@app.get("/archivist", response_class=HTMLResponse)
-async def archivist_redirect():
-    """Redirect to the full archivist interface"""
+# Legacy UI preserved at /archivist-legacy
+@app.get("/archivist-legacy", response_class=HTMLResponse)
+async def archivist_legacy_redirect():
+    """Redirect to the legacy archivist interface"""
     from fastapi.responses import RedirectResponse
     return RedirectResponse(url="/web/archivist", status_code=302)
 

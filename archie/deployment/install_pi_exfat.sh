@@ -9,9 +9,13 @@ echo "🧠 Installing Archie on Raspberry Pi with ExFAT Drive Support..."
 echo "📦 Updating system packages..."
 sudo apt update && sudo apt upgrade -y
 
-# Install Python and dependencies including ExFAT support
-echo "🐍 Installing Python, system dependencies, and ExFAT support..."
-sudo apt install -y python3 python3-pip python3-venv git sqlite3 nginx exfat-fuse exfat-utils tesseract-ocr tesseract-ocr-eng python3-magic
+# Install Python and dependencies
+echo "🐍 Installing Python, system dependencies..."
+sudo apt install -y python3 python3-pip python3-venv git sqlite3 nginx tesseract-ocr tesseract-ocr-eng python3-magic
+
+# Install ExFAT support (exfatprogs for Bookworm+, fallback for older)
+echo "💾 Installing ExFAT support..."
+sudo apt install -y exfatprogs 2>/dev/null || sudo apt install -y exfat-fuse exfat-utils
 
 # Install additional packages for OCR and processing
 echo "📚 Installing additional processing libraries..."
@@ -78,8 +82,11 @@ sudo tee /usr/local/bin/archie-mount-drive.sh > /dev/null <<'EOF'
 MOUNT_POINT="/mnt/archie"
 LOG_FILE="/var/log/archie-mount.log"
 
+# Ensure log file exists and is writable
+touch "$LOG_FILE" 2>/dev/null || LOG_FILE="/tmp/archie-mount.log"
+
 log_message() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG_FILE"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG_FILE" 2>/dev/null || true
 }
 
 # Create mount point if it doesn't exist

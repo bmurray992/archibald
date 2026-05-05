@@ -70,7 +70,9 @@ class AuthManager:
             if not token_info.get("active", False):
                 continue
                 
-            if self.pwd_context.verify(actual_token, token_info["token_hash"]):
+            # bcrypt has 72-byte limit, truncate for verification
+            truncated_token = actual_token.encode('utf-8')[:72].decode('utf-8')
+            if self.pwd_context.verify(truncated_token, token_info["token_hash"]):
                 # Check permissions
                 if required_permission not in token_info.get("permissions", []):
                     logger.warning(f"🚫 Token {token_name} lacks {required_permission} permission")
@@ -207,7 +209,9 @@ class AuthManager:
     
     def _hash_token(self, token: str) -> str:
         """Hash a token using bcrypt for secure storage"""
-        return self.pwd_context.hash(token)
+        # bcrypt has a 72-byte limit, truncate if necessary
+        token_bytes = token.encode('utf-8')[:72]
+        return self.pwd_context.hash(token_bytes.decode('utf-8'))
     
     def get_auth_stats(self) -> Dict:
         """Get authentication statistics"""
