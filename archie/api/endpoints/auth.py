@@ -160,23 +160,25 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # User management - move to environment variables for production
 def get_users_from_env():
     """Load users from environment variables for security"""
+    admin_username = os.getenv("ARCHIE_ADMIN_USERNAME", "admin")
+    user_username = os.getenv("ARCHIE_USER_USERNAME", "user")
     admin_hash = os.getenv("ARCHIE_ADMIN_PASSWORD_HASH")
     user_hash = os.getenv("ARCHIE_USER_PASSWORD_HASH")
-    
+
     if not admin_hash:
         # Only for development - hash the default password
         admin_hash = pwd_context.hash("admin")
     if not user_hash:
-        # Only for development - hash the default password  
+        # Only for development - hash the default password
         user_hash = pwd_context.hash("user")
-    
+
     return {
-        "admin": {
+        admin_username: {
             "password_hash": admin_hash,
             "permissions": ["read", "write", "delete"],
             "full_name": "Archive Administrator"
         },
-        "user": {
+        user_username: {
             "password_hash": user_hash,
             "permissions": ["read", "write"],
             "full_name": "Archive User"
