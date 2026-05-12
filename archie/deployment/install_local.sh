@@ -54,6 +54,9 @@ sudo -u "$CURRENT_USER" .venv/bin/pip install -r requirements.txt
 echo "⚛️  Building React UI..."
 if [ -d "$ARCHIE_HOME/archivist-ui" ]; then
     cd "$ARCHIE_HOME/archivist-ui"
+    # Wipe any prior dist/ (may be root-owned from an earlier sudo run, which
+    # would otherwise break Vite's emptyDir step with EACCES on rebuild).
+    rm -rf dist
     sudo -u "$CURRENT_USER" npm install
     sudo -u "$CURRENT_USER" npm run build
     cd "$ARCHIE_HOME"
@@ -97,7 +100,12 @@ MOUNT_POINT="/mnt/archie"
 LOG_FILE="/var/log/archie-mount.log"
 
 log_message() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG_FILE"
+    # Append to the log if we can; otherwise fall back to stdout so a manual
+    # run by an unprivileged user (or any caller without write access to
+    # /var/log) doesn't fail the script with a redirect error.
+    if ! echo "$(date '+%Y-%m-%d %H:%M:%S') $1" >> "$LOG_FILE" 2>/dev/null; then
+        echo "$(date '+%Y-%m-%d %H:%M:%S') $1"
+    fi
 }
 
 # Create mount point if it doesn't exist
@@ -146,7 +154,11 @@ User=$CURRENT_USER
 WorkingDirectory=$ARCHIE_HOME
 Environment="PATH=$ARCHIE_HOME/.venv/bin:/usr/local/bin:/usr/bin:/bin"
 Environment="PYTHONPATH=$ARCHIE_HOME"
-ExecStartPre=/usr/local/bin/archie-mount-drive.sh
+# The "+" prefix runs ExecStartPre as root regardless of User= above, which
+# is required because the mount script needs root to mount(8) and to append
+# to its root-owned /var/log/archie-mount.log. Without "+" the pre-start
+# inherits User=$CURRENT_USER and fails with EACCES on the log redirect.
+ExecStartPre=+/usr/local/bin/archie-mount-drive.sh
 ExecStart=$ARCHIE_HOME/.venv/bin/python run_archie.py
 Restart=always
 RestartSec=3
@@ -201,10 +213,13 @@ systemctl enable archie-drive-monitor.service
 echo "💾 Attempting to mount Archie drive..."
 /usr/local/bin/archie-mount-drive.sh || true
 
-# Start services
+# Start services. Each is best-effort here so a transient start failure
+# (e.g. drive not yet plugged in, port temporarily held by an old process)
+# doesn't abort the rest of the installer — the final status block below
+# surfaces the real state for the user.
 systemctl start archie-mount.service || true
-systemctl start archie-drive-monitor.service
-systemctl start archie.service
+systemctl start archie-drive-monitor.service || true
+systemctl start archie.service || true
 
 # Set up nginx reverse proxy
 echo "🌐 Setting up nginx reverse proxy..."

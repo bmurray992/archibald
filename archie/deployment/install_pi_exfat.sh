@@ -130,7 +130,9 @@ Type=simple
 User=archie
 WorkingDirectory=$ARCHIE_HOME
 Environment=PATH=$ARCHIE_HOME/.venv/bin
-ExecStartPre=/usr/local/bin/archie-mount-drive.sh
+# "+" prefix runs as root regardless of User= above — mount(8) and the
+# /var/log/archie-mount.log append both require root.
+ExecStartPre=+/usr/local/bin/archie-mount-drive.sh
 ExecStart=$ARCHIE_HOME/.venv/bin/python run_archie.py
 Restart=always
 RestartSec=3
@@ -183,12 +185,13 @@ sudo systemctl enable archie-drive-monitor.service
 
 # Try to mount drive now
 echo "💾 Attempting to mount Archie drive..."
-/usr/local/bin/archie-mount-drive.sh
+/usr/local/bin/archie-mount-drive.sh || true
 
-# Start services
-sudo systemctl start archie-mount.service
-sudo systemctl start archie-drive-monitor.service
-sudo systemctl start archie.service
+# Start services. Each is best-effort here so a transient start failure
+# doesn't abort the installer before the final status block runs.
+sudo systemctl start archie-mount.service || true
+sudo systemctl start archie-drive-monitor.service || true
+sudo systemctl start archie.service || true
 
 # Set up nginx reverse proxy (optional)
 echo "🌐 Setting up nginx reverse proxy..."
