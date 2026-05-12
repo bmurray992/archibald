@@ -154,6 +154,12 @@ User=$CURRENT_USER
 WorkingDirectory=$ARCHIE_HOME
 Environment="PATH=$ARCHIE_HOME/.venv/bin:/usr/local/bin:/usr/bin:/bin"
 Environment="PYTHONPATH=$ARCHIE_HOME"
+# Load .env into the process environment. The codebase reads via os.getenv()
+# but does not call load_dotenv(), so the .env file is only effective if
+# systemd injects it. Leading "-" makes the file optional (no failure if
+# missing). Values with literal "\$" (e.g. bcrypt hashes) work here because
+# systemd does NOT perform variable expansion on EnvironmentFile contents.
+EnvironmentFile=-$ARCHIE_HOME/.env
 # The "+" prefix runs ExecStartPre as root regardless of User= above, which
 # is required because the mount script needs root to mount(8) and to append
 # to its root-owned /var/log/archie-mount.log. Without "+" the pre-start

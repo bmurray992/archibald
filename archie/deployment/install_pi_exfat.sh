@@ -130,6 +130,9 @@ Type=simple
 User=archie
 WorkingDirectory=$ARCHIE_HOME
 Environment=PATH=$ARCHIE_HOME/.venv/bin
+# Load .env into the process environment (codebase doesn't call load_dotenv;
+# leading "-" makes the file optional; systemd does not expand $ in values).
+EnvironmentFile=-$ARCHIE_HOME/.env
 # "+" prefix runs as root regardless of User= above — mount(8) and the
 # /var/log/archie-mount.log append both require root.
 ExecStartPre=+/usr/local/bin/archie-mount-drive.sh
