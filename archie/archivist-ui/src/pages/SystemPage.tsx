@@ -134,13 +134,13 @@ function MetricCard({
   children?: React.ReactNode;
 }) {
   const statusColors = {
-    normal: 'border-slate-700/50',
+    normal: 'border-border',
     warning: 'border-amber-500/50',
     critical: 'border-red-500/50',
   };
 
   const iconColors = {
-    normal: 'text-purple-400 bg-purple-500/20',
+    normal: 'text-archie-purple bg-archie-purple/20',
     warning: 'text-amber-400 bg-amber-500/20',
     critical: 'text-red-400 bg-red-500/20',
   };
@@ -150,20 +150,20 @@ function MetricCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className={`
-        relative overflow-hidden rounded-2xl p-5
-        bg-slate-800/40 backdrop-blur-sm
+        relative overflow-hidden rounded-vault p-5
+        bg-surface backdrop-blur-sm
         border ${statusColors[status]}
         shadow-lg
       `}
     >
       <div className="flex items-start justify-between mb-3">
-        <div className={`p-2.5 rounded-xl ${iconColors[status]}`}>
+        <div className={`p-2.5 rounded-vault ${iconColors[status]}`}>
           <Icon className="w-5 h-5" />
         </div>
-        <span className="text-xs text-slate-500 uppercase tracking-wider">{title}</span>
+        <span className="text-xs text-ink-muted uppercase tracking-wider">{title}</span>
       </div>
       <div className="text-2xl font-bold text-white mb-1">{value}</div>
-      {subtitle && <div className="text-sm text-slate-400">{subtitle}</div>}
+      {subtitle && <div className="text-sm text-ink-secondary">{subtitle}</div>}
       {children}
     </motion.div>
   );
@@ -172,7 +172,7 @@ function MetricCard({
 function ProgressBar({ value, max, color = 'purple' }: { value: number; max: number; color?: string }) {
   const percentage = max > 0 ? Math.min((value / max) * 100, 100) : 0;
   const colorClasses: Record<string, string> = {
-    purple: 'bg-purple-500',
+    purple: 'bg-archie-purple',
     emerald: 'bg-emerald-500',
     amber: 'bg-amber-500',
     red: 'bg-red-500',
@@ -180,7 +180,7 @@ function ProgressBar({ value, max, color = 'purple' }: { value: number; max: num
   };
 
   return (
-    <div className="h-2 bg-slate-700/50 rounded-full overflow-hidden">
+    <div className="h-2 bg-surface-elevated rounded-full overflow-hidden">
       <motion.div
         initial={{ width: 0 }}
         animate={{ width: `${percentage}%` }}
@@ -193,7 +193,7 @@ function ProgressBar({ value, max, color = 'purple' }: { value: number; max: num
 
 function ServiceCard({ service }: { service: ServiceStatus }) {
   const statusConfig: Record<string, { color: string; bg: string; label: string }> = {
-    running: { color: 'text-emerald-400', bg: 'bg-emerald-500/20', label: 'Running' },
+    running: { color: 'text-archie-success-glow', bg: 'bg-archie-success-glow/20', label: 'Running' },
     stopped: { color: 'text-red-400', bg: 'bg-red-500/20', label: 'Stopped' },
     degraded: { color: 'text-amber-400', bg: 'bg-amber-500/20', label: 'Degraded' },
     restarting: { color: 'text-blue-400', bg: 'bg-blue-500/20', label: 'Restarting' },
@@ -205,15 +205,15 @@ function ServiceCard({ service }: { service: ServiceStatus }) {
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="bg-slate-800/40 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+      className="bg-surface backdrop-blur-sm rounded-vault p-4 border border-border"
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3">
-          <Server className="w-5 h-5 text-slate-400" />
+          <Server className="w-5 h-5 text-ink-secondary" />
           <div>
             <h4 className="font-medium text-white">{service.displayName}</h4>
             {service.version && (
-              <span className="text-xs text-slate-500">v{service.version}</span>
+              <span className="text-xs text-ink-muted">v{service.version}</span>
             )}
           </div>
         </div>
@@ -224,25 +224,25 @@ function ServiceCard({ service }: { service: ServiceStatus }) {
 
       <div className="grid grid-cols-3 gap-3 text-sm">
         <div>
-          <span className="text-slate-500 block">Uptime</span>
+          <span className="text-ink-muted block">Uptime</span>
           <span className="text-white font-medium">{formatDuration(service.uptime)}</span>
         </div>
         <div>
-          <span className="text-slate-500 block">CPU</span>
+          <span className="text-ink-muted block">CPU</span>
           <span className="text-white font-medium">{service.cpu.toFixed(1)}%</span>
         </div>
         <div>
-          <span className="text-slate-500 block">Memory</span>
+          <span className="text-ink-muted block">Memory</span>
           <span className="text-white font-medium">{formatBytes(service.memory)}</span>
         </div>
       </div>
 
       <div className="flex gap-2 mt-4">
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-xs transition-colors">
+        <button className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-surface-elevated text-ink-secondary text-xs transition-colors">
           <RotateCcw className="w-3.5 h-3.5" />
           Restart
         </button>
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-xs transition-colors">
+        <button className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-surface-elevated text-ink-secondary text-xs transition-colors">
           <FileText className="w-3.5 h-3.5" />
           Logs
         </button>
@@ -266,17 +266,17 @@ function StorageBreakdownBar({
   const total = Object.values(data).reduce((a, b) => a + b, 0);
   const segments = [
     { key: 'memories', label: 'Memories', color: 'bg-blue-500', value: data.memories },
-    { key: 'documents', label: 'Documents', color: 'bg-purple-500', value: data.documents },
+    { key: 'documents', label: 'Documents', color: 'bg-archie-purple', value: data.documents },
     { key: 'media', label: 'Media', color: 'bg-emerald-500', value: data.media },
     { key: 'backups', label: 'Backups', color: 'bg-amber-500', value: data.backups },
-    { key: 'temp', label: 'Temp', color: 'bg-slate-500', value: data.temp },
-    { key: 'system', label: 'System', color: 'bg-slate-700', value: data.system },
+    { key: 'temp', label: 'Temp', color: 'bg-ink-muted', value: data.temp },
+    { key: 'system', label: 'System', color: 'bg-surface-elevated', value: data.system },
   ];
 
   return (
     <div className="space-y-3">
       {/* Bar */}
-      <div className="h-4 bg-slate-700/50 rounded-full overflow-hidden flex">
+      <div className="h-4 bg-surface-elevated rounded-full overflow-hidden flex">
         {segments.map((seg) => {
           const width = total > 0 ? (seg.value / total) * 100 : 0;
           if (width === 0) return null;
@@ -298,8 +298,8 @@ function StorageBreakdownBar({
         {segments.map((seg) => (
           <div key={seg.key} className="flex items-center gap-2">
             <div className={`w-3 h-3 rounded-full ${seg.color}`} />
-            <span className="text-xs text-slate-400">{seg.label}</span>
-            <span className="text-xs text-slate-500">{formatBytes(seg.value)}</span>
+            <span className="text-xs text-ink-secondary">{seg.label}</span>
+            <span className="text-xs text-ink-muted">{formatBytes(seg.value)}</span>
           </div>
         ))}
       </div>
@@ -321,27 +321,27 @@ function LogPanel({
   const getLogIcon = (action: string) => {
     if (action.includes('error')) return <XCircle className="w-4 h-4 text-red-400" />;
     if (action.includes('warn')) return <AlertTriangle className="w-4 h-4 text-amber-400" />;
-    if (action.includes('success') || action.includes('complete')) return <CheckCircle className="w-4 h-4 text-emerald-400" />;
-    return <Info className="w-4 h-4 text-slate-400" />;
+    if (action.includes('success') || action.includes('complete')) return <CheckCircle className="w-4 h-4 text-archie-success-glow" />;
+    return <Info className="w-4 h-4 text-ink-secondary" />;
   };
 
   return (
-    <div className="bg-slate-800/40 backdrop-blur-sm rounded-xl border border-slate-700/50 overflow-hidden">
+    <div className="bg-surface backdrop-blur-sm rounded-vault border border-border overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+        className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
       >
         <div className="flex items-center gap-3">
-          <FileText className="w-5 h-5 text-slate-400" />
+          <FileText className="w-5 h-5 text-ink-secondary" />
           <span className="font-medium text-white">{title}</span>
-          <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded-full">
+          <span className="text-xs text-ink-muted bg-surface-elevated px-2 py-0.5 rounded-full">
             {logs.length}
           </span>
         </div>
         {expanded ? (
-          <ChevronDown className="w-5 h-5 text-slate-400" />
+          <ChevronDown className="w-5 h-5 text-ink-secondary" />
         ) : (
-          <ChevronRight className="w-5 h-5 text-slate-400" />
+          <ChevronRight className="w-5 h-5 text-ink-secondary" />
         )}
       </button>
 
@@ -353,20 +353,20 @@ function LogPanel({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <div className="border-t border-slate-700/50 p-4 space-y-2 max-h-64 overflow-y-auto">
+            <div className="border-t border-border p-4 space-y-2 max-h-64 overflow-y-auto">
               {logs.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-4">No logs available</p>
+                <p className="text-sm text-ink-muted text-center py-4">No logs available</p>
               ) : (
                 logs.map((log) => (
                   <div key={log.id} className="flex items-start gap-3 text-sm">
                     {getLogIcon(log.action)}
                     <div className="flex-1 min-w-0">
-                      <span className="text-slate-300">{log.action}</span>
+                      <span className="text-ink-secondary">{log.action}</span>
                       {log.details && (
-                        <p className="text-slate-500 text-xs truncate">{log.details}</p>
+                        <p className="text-ink-muted text-xs truncate">{log.details}</p>
                       )}
                     </div>
-                    <span className="text-xs text-slate-500 whitespace-nowrap">
+                    <span className="text-xs text-ink-muted whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </span>
                   </div>
@@ -395,21 +395,21 @@ function AlertCard({ alert, onAcknowledge }: { alert: SystemAlert; onAcknowledge
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
-      className={`p-4 rounded-xl ${config.bg} border ${config.border} ${alert.acknowledged ? 'opacity-50' : ''}`}
+      className={`p-4 rounded-vault ${config.bg} border ${config.border} ${alert.acknowledged ? 'opacity-50' : ''}`}
     >
       <div className="flex items-start gap-3">
         <Icon className={`w-5 h-5 ${config.color} flex-shrink-0 mt-0.5`} />
         <div className="flex-1 min-w-0">
           <h4 className="font-medium text-white">{alert.title}</h4>
-          <p className="text-sm text-slate-400 mt-1">{alert.message}</p>
-          <span className="text-xs text-slate-500 mt-2 block">
+          <p className="text-sm text-ink-secondary mt-1">{alert.message}</p>
+          <span className="text-xs text-ink-muted mt-2 block">
             {new Date(alert.timestamp).toLocaleString()}
           </span>
         </div>
         {!alert.acknowledged && (
           <button
             onClick={() => onAcknowledge(alert.id)}
-            className="px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-surface-elevated text-ink-secondary text-xs transition-colors"
           >
             Acknowledge
           </button>
@@ -570,8 +570,8 @@ export default function SystemPage() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400">Loading system status...</p>
+          <RefreshCw className="w-8 h-8 text-archie-purple animate-spin mx-auto mb-4" />
+          <p className="text-ink-secondary">Loading system status...</p>
         </div>
       </div>
     );
@@ -584,7 +584,7 @@ export default function SystemPage() {
         <div>
           <h1 className="text-2xl font-bold text-white">System Status</h1>
           {lastRefresh && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-muted">
               Last updated: {lastRefresh.toLocaleTimeString()}
             </p>
           )}
@@ -592,7 +592,7 @@ export default function SystemPage() {
         <motion.button
           onClick={() => loadData(true)}
           disabled={isRefreshing}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white hover:border-purple-500/30 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink hover:border-archie-purple/30 transition-colors disabled:opacity-50"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -665,7 +665,7 @@ export default function SystemPage() {
       {/* Section 2: Service Runtime Grid */}
       <div>
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Server className="w-5 h-5 text-purple-400" />
+          <Server className="w-5 h-5 text-archie-purple" />
           Service Runtime Status
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
@@ -676,17 +676,17 @@ export default function SystemPage() {
       </div>
 
       {/* Section 3: Storage Visualization */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+      <div className="bg-surface backdrop-blur-sm rounded-vault p-6 border border-border">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Database className="w-5 h-5 text-purple-400" />
+          <Database className="w-5 h-5 text-archie-purple" />
           Storage Distribution
         </h2>
         <StorageBreakdownBar data={storageBreakdown} />
         <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-slate-400">
+          <span className="text-ink-secondary">
             Total: {formatBytes(Object.values(storageBreakdown).reduce((a, b) => a + b, 0))}
           </span>
-          <span className="text-slate-400">
+          <span className="text-ink-secondary">
             Free: {formatBytes((metrics.disk.total || DEFAULT_STORAGE_CAPACITY) - (storage?.total_size_bytes || 0))}
           </span>
         </div>
@@ -695,33 +695,33 @@ export default function SystemPage() {
       {/* Section 4 & 5: Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Connected Devices */}
-        <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+        <div className="bg-surface backdrop-blur-sm rounded-vault p-6 border border-border">
           <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-purple-400" />
+            <Smartphone className="w-5 h-5 text-archie-purple" />
             Connected Clients
           </h2>
           <div className="space-y-3">
             {devices.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-4">No devices connected</p>
+              <p className="text-sm text-ink-muted text-center py-4">No devices connected</p>
             ) : (
               devices.map(device => (
                 <div
                   key={device.device_id}
-                  className="flex items-center justify-between p-3 rounded-xl bg-slate-700/30"
+                  className="flex items-center justify-between p-3 rounded-vault bg-surface-elevated"
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-2 h-2 rounded-full ${device.status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    <div className={`w-2 h-2 rounded-full ${device.status === 'active' ? 'bg-emerald-400' : 'bg-ink-muted'}`} />
                     <div>
                       <span className="text-white font-medium">{device.name}</span>
-                      <span className="text-xs text-slate-500 block">
+                      <span className="text-xs text-ink-muted block">
                         {device.last_seen ? `Last seen: ${new Date(device.last_seen).toLocaleString()}` : 'Never connected'}
                       </span>
                     </div>
                   </div>
                   <span className={`px-2 py-1 rounded-full text-xs ${
                     device.status === 'active'
-                      ? 'bg-emerald-500/20 text-emerald-400'
-                      : 'bg-slate-600/50 text-slate-400'
+                      ? 'bg-archie-success-glow/20 text-archie-success-glow'
+                      : 'bg-surface-elevated text-ink-secondary'
                   }`}>
                     {device.status}
                   </span>
@@ -732,15 +732,15 @@ export default function SystemPage() {
         </div>
 
         {/* Backup Status */}
-        <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+        <div className="bg-surface backdrop-blur-sm rounded-vault p-6 border border-border">
           <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Archive className="w-5 h-5 text-purple-400" />
+            <Archive className="w-5 h-5 text-archie-purple" />
             Backup Status
           </h2>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-3 rounded-xl bg-slate-700/30">
-                <span className="text-xs text-slate-500 uppercase">Last Backup</span>
+              <div className="p-3 rounded-vault bg-surface-elevated">
+                <span className="text-xs text-ink-muted uppercase">Last Backup</span>
                 <p className="text-white font-medium mt-1">
                   {backupStatus?.latest_backup
                     ? new Date(backupStatus.latest_backup.created_at).toLocaleDateString()
@@ -748,18 +748,18 @@ export default function SystemPage() {
                   }
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-700/30">
-                <span className="text-xs text-slate-500 uppercase">Total Backups</span>
+              <div className="p-3 rounded-vault bg-surface-elevated">
+                <span className="text-xs text-ink-muted uppercase">Total Backups</span>
                 <p className="text-white font-medium mt-1">{backups.length}</p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-700/30">
-                <span className="text-xs text-slate-500 uppercase">Total Size</span>
+              <div className="p-3 rounded-vault bg-surface-elevated">
+                <span className="text-xs text-ink-muted uppercase">Total Size</span>
                 <p className="text-white font-medium mt-1">
                   {formatBytes(backups.reduce((sum, b) => sum + (b.size_bytes || 0), 0))}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-700/30">
-                <span className="text-xs text-slate-500 uppercase">Auto Backup</span>
+              <div className="p-3 rounded-vault bg-surface-elevated">
+                <span className="text-xs text-ink-muted uppercase">Auto Backup</span>
                 <p className="text-white font-medium mt-1">
                   {backupStatus?.auto_backup_enabled ? 'Enabled' : 'Disabled'}
                 </p>
@@ -768,7 +768,7 @@ export default function SystemPage() {
             <button
               onClick={handleRunBackup}
               disabled={isBackingUp}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-600/50 disabled:cursor-not-allowed text-white font-medium transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-vault bg-archie-purple hover:bg-archie-purple disabled:bg-archie-purple/50 disabled:cursor-not-allowed text-white font-medium transition-colors"
             >
               {isBackingUp ? (
                 <>
@@ -787,34 +787,34 @@ export default function SystemPage() {
       </div>
 
       {/* Section 6: Hardware Sensors (Pi Telemetry) */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+      <div className="bg-surface backdrop-blur-sm rounded-vault p-6 border border-border">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Thermometer className="w-5 h-5 text-purple-400" />
+          <Thermometer className="w-5 h-5 text-archie-purple" />
           Hardware Sensors
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-slate-700/30 text-center">
+          <div className="p-4 rounded-vault bg-surface-elevated text-center">
             <Thermometer className={`w-8 h-8 mx-auto mb-2 ${
               metrics.hardware.cpu_temp > 70 ? 'text-red-400' :
-              metrics.hardware.cpu_temp > 55 ? 'text-amber-400' : 'text-emerald-400'
+              metrics.hardware.cpu_temp > 55 ? 'text-amber-400' : 'text-archie-success-glow'
             }`} />
             <span className="text-2xl font-bold text-white">{metrics.hardware.cpu_temp}°C</span>
-            <span className="text-xs text-slate-500 block mt-1">CPU Temperature</span>
+            <span className="text-xs text-ink-muted block mt-1">CPU Temperature</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-700/30 text-center">
-            <Zap className={`w-8 h-8 mx-auto mb-2 ${metrics.hardware.throttled ? 'text-amber-400' : 'text-emerald-400'}`} />
+          <div className="p-4 rounded-vault bg-surface-elevated text-center">
+            <Zap className={`w-8 h-8 mx-auto mb-2 ${metrics.hardware.throttled ? 'text-amber-400' : 'text-archie-success-glow'}`} />
             <span className="text-lg font-bold text-white">{metrics.hardware.throttled ? 'Throttled' : 'Normal'}</span>
-            <span className="text-xs text-slate-500 block mt-1">Throttle Status</span>
+            <span className="text-xs text-ink-muted block mt-1">Throttle Status</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-700/30 text-center">
-            <Activity className="w-8 h-8 mx-auto mb-2 text-emerald-400" />
+          <div className="p-4 rounded-vault bg-surface-elevated text-center">
+            <Activity className="w-8 h-8 mx-auto mb-2 text-archie-success-glow" />
             <span className="text-lg font-bold text-white">{metrics.hardware.voltage}</span>
-            <span className="text-xs text-slate-500 block mt-1">Voltage Status</span>
+            <span className="text-xs text-ink-muted block mt-1">Voltage Status</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-700/30 text-center">
-            <HardDrive className="w-8 h-8 mx-auto mb-2 text-emerald-400" />
+          <div className="p-4 rounded-vault bg-surface-elevated text-center">
+            <HardDrive className="w-8 h-8 mx-auto mb-2 text-archie-success-glow" />
             <span className="text-lg font-bold text-white">{metrics.hardware.disk_health}</span>
-            <span className="text-xs text-slate-500 block mt-1">Disk Status</span>
+            <span className="text-xs text-ink-muted block mt-1">Disk Status</span>
           </div>
         </div>
       </div>
@@ -822,7 +822,7 @@ export default function SystemPage() {
       {/* Section 7: Logs & Diagnostics */}
       <div>
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <FileText className="w-5 h-5 text-purple-400" />
+          <FileText className="w-5 h-5 text-archie-purple" />
           Logs & Diagnostics
         </h2>
         <div className="space-y-3">
@@ -848,47 +848,47 @@ export default function SystemPage() {
       </div>
 
       {/* Section 8: Security & Identity */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-700/50">
+      <div className="bg-surface backdrop-blur-sm rounded-vault p-6 border border-border">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Shield className="w-5 h-5 text-purple-400" />
+          <Shield className="w-5 h-5 text-archie-purple" />
           Security & Identity
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-3 rounded-xl bg-slate-700/30">
+          <div className="p-3 rounded-vault bg-surface-elevated">
             <div className="flex items-center gap-2 mb-2">
               <Shield className={`w-4 h-4 ${
                 securityOverview?.lockdown_enabled ? 'text-red-400' :
-                securityOverview?.current_state === 'normal' ? 'text-emerald-400' : 'text-amber-400'
+                securityOverview?.current_state === 'normal' ? 'text-archie-success-glow' : 'text-amber-400'
               }`} />
-              <span className="text-xs text-slate-500 uppercase">Status</span>
+              <span className="text-xs text-ink-muted uppercase">Status</span>
             </div>
             <p className="text-white font-medium capitalize">
               {securityOverview?.lockdown_enabled ? 'Lockdown' : (securityOverview?.current_state || 'Normal')}
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-slate-700/30">
+          <div className="p-3 rounded-vault bg-surface-elevated">
             <div className="flex items-center gap-2 mb-2">
               <Lock className={`w-4 h-4 ${
-                (securityOverview?.blocked_ips_count || 0) > 0 ? 'text-amber-400' : 'text-emerald-400'
+                (securityOverview?.blocked_ips_count || 0) > 0 ? 'text-amber-400' : 'text-archie-success-glow'
               }`} />
-              <span className="text-xs text-slate-500 uppercase">Blocked IPs</span>
+              <span className="text-xs text-ink-muted uppercase">Blocked IPs</span>
             </div>
             <p className="text-white font-medium">{securityOverview?.blocked_ips_count ?? 0}</p>
           </div>
-          <div className="p-3 rounded-xl bg-slate-700/30">
+          <div className="p-3 rounded-vault bg-surface-elevated">
             <div className="flex items-center gap-2 mb-2">
               <Key className={`w-4 h-4 ${
                 (securityOverview?.failed_attempts_24h || 0) > 5 ? 'text-red-400' :
-                (securityOverview?.failed_attempts_24h || 0) > 0 ? 'text-amber-400' : 'text-emerald-400'
+                (securityOverview?.failed_attempts_24h || 0) > 0 ? 'text-amber-400' : 'text-archie-success-glow'
               }`} />
-              <span className="text-xs text-slate-500 uppercase">Auth Failures (24h)</span>
+              <span className="text-xs text-ink-muted uppercase">Auth Failures (24h)</span>
             </div>
             <p className="text-white font-medium">{securityOverview?.failed_attempts_24h ?? 0}</p>
           </div>
-          <div className="p-3 rounded-xl bg-slate-700/30">
+          <div className="p-3 rounded-vault bg-surface-elevated">
             <div className="flex items-center gap-2 mb-2">
-              <Smartphone className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs text-slate-500 uppercase">Active Sessions</span>
+              <Smartphone className="w-4 h-4 text-archie-success-glow" />
+              <span className="text-xs text-ink-muted uppercase">Active Sessions</span>
             </div>
             <p className="text-white font-medium">{securityOverview?.active_sessions ?? devices.length}</p>
           </div>
@@ -899,9 +899,9 @@ export default function SystemPage() {
       {alerts.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Bell className="w-5 h-5 text-purple-400" />
+            <Bell className="w-5 h-5 text-archie-purple" />
             Alerts
-            <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded-full">
+            <span className="text-xs text-ink-muted bg-surface-elevated px-2 py-0.5 rounded-full">
               {alerts.filter(a => !a.acknowledged).length} unread
             </span>
           </h2>

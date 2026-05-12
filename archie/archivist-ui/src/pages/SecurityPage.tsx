@@ -173,7 +173,7 @@ function getStateColor(state: string): { bg: string; text: string; border: strin
     case 'elevated':
       return { bg: 'bg-amber-500/20', text: 'text-amber-400', border: 'border-amber-500/30' };
     default:
-      return { bg: 'bg-emerald-500/20', text: 'text-emerald-400', border: 'border-emerald-500/30' };
+      return { bg: 'bg-archie-success-glow/20', text: 'text-archie-success-glow', border: 'border-archie-success-glow/30' };
   }
 }
 
@@ -192,13 +192,13 @@ function OverviewCard({
   status?: 'normal' | 'warning' | 'critical';
 }) {
   const statusColors = {
-    normal: 'border-slate-700/50',
+    normal: 'border-border',
     warning: 'border-amber-500/50',
     critical: 'border-red-500/50',
   };
 
   const iconColors = {
-    normal: 'text-purple-400 bg-purple-500/20',
+    normal: 'text-archie-purple bg-archie-purple/20',
     warning: 'text-amber-400 bg-amber-500/20',
     critical: 'text-red-400 bg-red-500/20',
   };
@@ -208,20 +208,20 @@ function OverviewCard({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className={`
-        relative overflow-hidden rounded-2xl p-5
-        bg-slate-800/40 backdrop-blur-sm
+        relative overflow-hidden rounded-vault p-5
+        bg-surface backdrop-blur-sm
         border ${statusColors[status]}
         shadow-lg
       `}
     >
       <div className="flex items-start justify-between mb-3">
-        <div className={`p-2.5 rounded-xl ${iconColors[status]}`}>
+        <div className={`p-2.5 rounded-vault ${iconColors[status]}`}>
           <Icon className="w-5 h-5" />
         </div>
-        <span className="text-xs text-slate-500 uppercase tracking-wider">{title}</span>
+        <span className="text-xs text-ink-muted uppercase tracking-wider">{title}</span>
       </div>
       <div className="text-2xl font-bold text-white mb-1">{value}</div>
-      {subtitle && <div className="text-sm text-slate-400">{subtitle}</div>}
+      {subtitle && <div className="text-sm text-ink-secondary">{subtitle}</div>}
     </motion.div>
   );
 }
@@ -246,7 +246,7 @@ function SuspiciousEventCard({
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
-      className="p-4 rounded-xl bg-red-500/10 border border-red-500/30"
+      className="p-4 rounded-vault bg-red-500/10 border border-red-500/30"
     >
       <div className="flex items-start gap-3">
         <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
@@ -257,7 +257,7 @@ function SuspiciousEventCard({
             </span>
           </div>
           <p className="text-sm text-white">{event.details || event.event_type}</p>
-          <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
+          <div className="flex items-center gap-3 mt-2 text-xs text-ink-muted">
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
               {formatRelativeTime(time)}
@@ -281,7 +281,7 @@ function SuspiciousEventCard({
           </button>
           <button
             onClick={() => onDismiss(event.id)}
-            className="px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-surface-elevated text-ink-secondary text-xs transition-colors"
           >
             Dismiss
           </button>
@@ -305,20 +305,20 @@ function ActivityTable({
     if (event.suspicious) {
       return <span className="px-2 py-0.5 rounded text-xs bg-amber-500/20 text-amber-400">Suspicious</span>;
     }
-    return <span className="px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-400">Success</span>;
+    return <span className="px-2 py-0.5 rounded text-xs bg-archie-success-glow/20 text-archie-success-glow">Success</span>;
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <RefreshCw className="w-6 h-6 text-purple-400 animate-spin" />
+        <RefreshCw className="w-6 h-6 text-archie-purple animate-spin" />
       </div>
     );
   }
 
   if (events.length === 0) {
     return (
-      <div className="text-center py-12 text-slate-500">
+      <div className="text-center py-12 text-ink-muted">
         No authentication events found
       </div>
     );
@@ -328,7 +328,7 @@ function ActivityTable({
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-          <tr className="text-left text-xs text-slate-500 uppercase border-b border-slate-700/50">
+          <tr className="text-left text-xs text-ink-muted uppercase border-b border-border">
             <th className="pb-3 font-medium">Time</th>
             <th className="pb-3 font-medium">Event</th>
             <th className="pb-3 font-medium">Status</th>
@@ -346,18 +346,18 @@ function ActivityTable({
 
             return (
               <tr key={event.id} className="text-sm">
-                <td className="py-3 text-slate-400">{formatRelativeTime(time)}</td>
+                <td className="py-3 text-ink-secondary">{formatRelativeTime(time)}</td>
                 <td className="py-3 text-white">
                   {event.event_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
                 </td>
                 <td className="py-3">{getStatusBadge(event)}</td>
                 <td className="py-3">
-                  <code className="text-xs text-slate-400 bg-slate-700/50 px-2 py-0.5 rounded">
+                  <code className="text-xs text-ink-secondary bg-surface-elevated px-2 py-0.5 rounded">
                     {event.ip_address}
                   </code>
                 </td>
-                <td className="py-3 text-slate-400">{location}</td>
-                <td className="py-3 text-slate-400">
+                <td className="py-3 text-ink-secondary">{location}</td>
+                <td className="py-3 text-ink-secondary">
                   {event.device_id ? event.device_id.substring(0, 8) + '...' : '-'}
                 </td>
               </tr>
@@ -371,7 +371,7 @@ function ActivityTable({
 
 function DeviceCard({ device }: { device: SecurityDevice }) {
   const trustConfig: Record<string, { color: string; bg: string; icon: any }> = {
-    trusted: { color: 'text-emerald-400', bg: 'bg-emerald-500/20', icon: ShieldCheck },
+    trusted: { color: 'text-archie-success-glow', bg: 'bg-archie-success-glow/20', icon: ShieldCheck },
     known: { color: 'text-blue-400', bg: 'bg-blue-500/20', icon: Shield },
     new: { color: 'text-amber-400', bg: 'bg-amber-500/20', icon: ShieldAlert },
     blocked: { color: 'text-red-400', bg: 'bg-red-500/20', icon: ShieldOff },
@@ -381,13 +381,13 @@ function DeviceCard({ device }: { device: SecurityDevice }) {
   const TrustIcon = config.icon;
 
   return (
-    <div className="p-4 rounded-xl bg-slate-700/30 border border-slate-700/50">
+    <div className="p-4 rounded-vault bg-surface-elevated border border-border">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
-          <Smartphone className="w-5 h-5 text-slate-400" />
+          <Smartphone className="w-5 h-5 text-ink-secondary" />
           <div>
             <h4 className="font-medium text-white">{device.name}</h4>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-ink-muted">
               {device.last_seen_at
                 ? `Last seen: ${formatRelativeTime(new Date(device.last_seen_at))}`
                 : 'Never seen'}
@@ -400,8 +400,8 @@ function DeviceCard({ device }: { device: SecurityDevice }) {
         </span>
       </div>
       {device.last_known_ip && (
-        <div className="text-xs text-slate-500">
-          IP: <code className="text-slate-400">{device.last_known_ip}</code>
+        <div className="text-xs text-ink-muted">
+          IP: <code className="text-ink-secondary">{device.last_known_ip}</code>
         </div>
       )}
     </div>
@@ -420,18 +420,18 @@ function SessionCard({
     : session.ip_address || '-';
 
   return (
-    <div className={`p-4 rounded-xl border ${session.is_current ? 'bg-purple-500/10 border-purple-500/30' : 'bg-slate-700/30 border-slate-700/50'}`}>
+    <div className={`p-4 rounded-vault border ${session.is_current ? 'bg-archie-purple/10 border-archie-purple/30' : 'bg-surface-elevated border-border'}`}>
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <Key className={`w-5 h-5 ${session.is_current ? 'text-purple-400' : 'text-slate-400'}`} />
+          <Key className={`w-5 h-5 ${session.is_current ? 'text-archie-purple' : 'text-ink-secondary'}`} />
           <div>
             <div className="flex items-center gap-2">
               <span className="font-medium text-white">{session.device_name || 'Unknown Device'}</span>
               {session.is_current && (
-                <span className="text-xs text-purple-400 bg-purple-500/20 px-2 py-0.5 rounded">Current</span>
+                <span className="text-xs text-archie-purple bg-archie-purple/20 px-2 py-0.5 rounded">Current</span>
               )}
             </div>
-            <div className="text-xs text-slate-500 mt-1">
+            <div className="text-xs text-ink-muted mt-1">
               {session.last_activity
                 ? `Active: ${formatRelativeTime(new Date(session.last_activity))}`
                 : 'Unknown'} | {location}
@@ -441,7 +441,7 @@ function SessionCard({
         {!session.is_current && (
           <button
             onClick={() => onRevoke(session.id)}
-            className="px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-red-500/20 hover:text-red-400 text-slate-300 text-xs transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-red-500/20 hover:text-red-400 text-ink-secondary text-xs transition-colors"
           >
             Revoke
           </button>
@@ -459,17 +459,17 @@ function RuleToggle({
   onToggle: (id: string, enabled: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between p-4 rounded-xl bg-slate-700/30 border border-slate-700/50">
+    <div className="flex items-center justify-between p-4 rounded-vault bg-surface-elevated border border-border">
       <div>
         <h4 className="font-medium text-white">{rule.name}</h4>
         {rule.description && (
-          <p className="text-xs text-slate-500 mt-1">{rule.description}</p>
+          <p className="text-xs text-ink-muted mt-1">{rule.description}</p>
         )}
       </div>
       <button
         onClick={() => onToggle(rule.id, !rule.enabled)}
         className={`relative w-12 h-6 rounded-full transition-colors ${
-          rule.enabled ? 'bg-purple-500' : 'bg-slate-600'
+          rule.enabled ? 'bg-archie-purple' : 'bg-surface-elevated'
         }`}
       >
         <span
@@ -695,8 +695,8 @@ export default function SecurityPage() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400">Loading security data...</p>
+          <RefreshCw className="w-8 h-8 text-archie-purple animate-spin mx-auto mb-4" />
+          <p className="text-ink-secondary">Loading security data...</p>
         </div>
       </div>
     );
@@ -710,11 +710,11 @@ export default function SecurityPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <ShieldAlert className="w-7 h-7 text-purple-400" />
+            <ShieldAlert className="w-7 h-7 text-archie-purple" />
             Security Center
           </h1>
           {lastRefresh && (
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-ink-muted mt-1">
               Last updated: {lastRefresh.toLocaleTimeString()}
             </p>
           )}
@@ -723,14 +723,14 @@ export default function SecurityPage() {
           <div className="flex gap-2">
             <button
               onClick={() => handleExport('json')}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white hover:border-purple-500/30 transition-colors text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink hover:border-archie-purple/30 transition-colors text-sm"
             >
               <Download className="w-4 h-4" />
               JSON
             </button>
             <button
               onClick={() => handleExport('csv')}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white hover:border-purple-500/30 transition-colors text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink hover:border-archie-purple/30 transition-colors text-sm"
             >
               <Download className="w-4 h-4" />
               CSV
@@ -739,7 +739,7 @@ export default function SecurityPage() {
           <motion.button
             onClick={() => loadData(true)}
             disabled={isRefreshing}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white hover:border-purple-500/30 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink hover:border-archie-purple/30 transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -780,19 +780,19 @@ export default function SecurityPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`relative overflow-hidden rounded-2xl p-5 bg-slate-800/40 backdrop-blur-sm border shadow-lg ${stateColors.border}`}
+          className={`relative overflow-hidden rounded-vault p-5 bg-surface backdrop-blur-sm border shadow-lg ${stateColors.border}`}
         >
           <div className="flex items-start justify-between mb-3">
-            <div className={`p-2.5 rounded-xl ${stateColors.bg}`}>
+            <div className={`p-2.5 rounded-vault ${stateColors.bg}`}>
               <Shield className={`w-5 h-5 ${stateColors.text}`} />
             </div>
-            <span className="text-xs text-slate-500 uppercase tracking-wider">System State</span>
+            <span className="text-xs text-ink-muted uppercase tracking-wider">System State</span>
           </div>
           <div className={`text-2xl font-bold mb-1 ${stateColors.text}`}>
             {overview?.current_state?.charAt(0).toUpperCase()}
             {overview?.current_state?.slice(1) || 'Normal'}
           </div>
-          <div className="text-sm text-slate-400">
+          <div className="text-sm text-ink-secondary">
             {overview?.lockdown_enabled ? 'Lockdown active' : 'System normal'}
           </div>
         </motion.div>
@@ -800,10 +800,10 @@ export default function SecurityPage() {
 
       {/* Suspicious Events */}
       {suspiciousEvents.length > 0 && (
-        <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-red-500/30 overflow-hidden">
+        <div className="bg-surface backdrop-blur-sm rounded-vault border border-red-500/30 overflow-hidden">
           <button
             onClick={() => toggleSection('suspicious')}
-            className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+            className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
           >
             <div className="flex items-center gap-3">
               <AlertTriangle className="w-5 h-5 text-red-400" />
@@ -813,9 +813,9 @@ export default function SecurityPage() {
               </span>
             </div>
             {expandedSections.suspicious ? (
-              <ChevronDown className="w-5 h-5 text-slate-400" />
+              <ChevronDown className="w-5 h-5 text-ink-secondary" />
             ) : (
-              <ChevronRight className="w-5 h-5 text-slate-400" />
+              <ChevronRight className="w-5 h-5 text-ink-secondary" />
             )}
           </button>
           <AnimatePresence>
@@ -824,7 +824,7 @@ export default function SecurityPage() {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="border-t border-slate-700/50"
+                className="border-t border-border"
               >
                 <div className="p-4 space-y-3">
                   {suspiciousEvents.map((event) => (
@@ -843,19 +843,19 @@ export default function SecurityPage() {
       )}
 
       {/* Authentication Activity */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 overflow-hidden">
+      <div className="bg-surface backdrop-blur-sm rounded-vault border border-border overflow-hidden">
         <button
           onClick={() => toggleSection('activity')}
-          className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+          className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
         >
           <div className="flex items-center gap-3">
-            <Activity className="w-5 h-5 text-purple-400" />
+            <Activity className="w-5 h-5 text-archie-purple" />
             <span className="font-semibold text-white">Authentication Activity</span>
           </div>
           {expandedSections.activity ? (
-            <ChevronDown className="w-5 h-5 text-slate-400" />
+            <ChevronDown className="w-5 h-5 text-ink-secondary" />
           ) : (
-            <ChevronRight className="w-5 h-5 text-slate-400" />
+            <ChevronRight className="w-5 h-5 text-ink-secondary" />
           )}
         </button>
         <AnimatePresence>
@@ -864,7 +864,7 @@ export default function SecurityPage() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="border-t border-slate-700/50"
+              className="border-t border-border"
             >
               <div className="p-4">
                 <ActivityTable events={events} isLoading={false} />
@@ -877,22 +877,22 @@ export default function SecurityPage() {
       {/* Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Devices */}
-        <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 overflow-hidden">
+        <div className="bg-surface backdrop-blur-sm rounded-vault border border-border overflow-hidden">
           <button
             onClick={() => toggleSection('devices')}
-            className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+            className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
           >
             <div className="flex items-center gap-3">
-              <Smartphone className="w-5 h-5 text-purple-400" />
+              <Smartphone className="w-5 h-5 text-archie-purple" />
               <span className="font-semibold text-white">Devices</span>
-              <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded-full">
+              <span className="text-xs text-ink-muted bg-surface-elevated px-2 py-0.5 rounded-full">
                 {devices.length}
               </span>
             </div>
             {expandedSections.devices ? (
-              <ChevronDown className="w-5 h-5 text-slate-400" />
+              <ChevronDown className="w-5 h-5 text-ink-secondary" />
             ) : (
-              <ChevronRight className="w-5 h-5 text-slate-400" />
+              <ChevronRight className="w-5 h-5 text-ink-secondary" />
             )}
           </button>
           <AnimatePresence>
@@ -901,11 +901,11 @@ export default function SecurityPage() {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="border-t border-slate-700/50"
+                className="border-t border-border"
               >
                 <div className="p-4 space-y-3">
                   {devices.length === 0 ? (
-                    <p className="text-sm text-slate-500 text-center py-4">No devices</p>
+                    <p className="text-sm text-ink-muted text-center py-4">No devices</p>
                   ) : (
                     devices.map((device) => <DeviceCard key={device.id} device={device} />)
                   )}
@@ -916,22 +916,22 @@ export default function SecurityPage() {
         </div>
 
         {/* Sessions */}
-        <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 overflow-hidden">
+        <div className="bg-surface backdrop-blur-sm rounded-vault border border-border overflow-hidden">
           <button
             onClick={() => toggleSection('sessions')}
-            className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+            className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
           >
             <div className="flex items-center gap-3">
-              <Key className="w-5 h-5 text-purple-400" />
+              <Key className="w-5 h-5 text-archie-purple" />
               <span className="font-semibold text-white">Active Sessions</span>
-              <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded-full">
+              <span className="text-xs text-ink-muted bg-surface-elevated px-2 py-0.5 rounded-full">
                 {sessions.length}
               </span>
             </div>
             {expandedSections.sessions ? (
-              <ChevronDown className="w-5 h-5 text-slate-400" />
+              <ChevronDown className="w-5 h-5 text-ink-secondary" />
             ) : (
-              <ChevronRight className="w-5 h-5 text-slate-400" />
+              <ChevronRight className="w-5 h-5 text-ink-secondary" />
             )}
           </button>
           <AnimatePresence>
@@ -940,11 +940,11 @@ export default function SecurityPage() {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="border-t border-slate-700/50"
+                className="border-t border-border"
               >
                 <div className="p-4 space-y-3">
                   {sessions.length === 0 ? (
-                    <p className="text-sm text-slate-500 text-center py-4">No active sessions</p>
+                    <p className="text-sm text-ink-muted text-center py-4">No active sessions</p>
                   ) : (
                     <>
                       {sessions.map((session) => (
@@ -953,7 +953,7 @@ export default function SecurityPage() {
                       {sessions.filter((s) => !s.is_current).length > 0 && (
                         <button
                           onClick={handleRevokeAllSessions}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-medium transition-colors"
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-vault bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-medium transition-colors"
                         >
                           <LogOut className="w-4 h-4" />
                           Revoke All Other Sessions
@@ -969,19 +969,19 @@ export default function SecurityPage() {
       </div>
 
       {/* Security Rules */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 overflow-hidden">
+      <div className="bg-surface backdrop-blur-sm rounded-vault border border-border overflow-hidden">
         <button
           onClick={() => toggleSection('rules')}
-          className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+          className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
         >
           <div className="flex items-center gap-3">
-            <Settings className="w-5 h-5 text-purple-400" />
+            <Settings className="w-5 h-5 text-archie-purple" />
             <span className="font-semibold text-white">Security Rules</span>
           </div>
           {expandedSections.rules ? (
-            <ChevronDown className="w-5 h-5 text-slate-400" />
+            <ChevronDown className="w-5 h-5 text-ink-secondary" />
           ) : (
-            <ChevronRight className="w-5 h-5 text-slate-400" />
+            <ChevronRight className="w-5 h-5 text-ink-secondary" />
           )}
         </button>
         <AnimatePresence>
@@ -990,7 +990,7 @@ export default function SecurityPage() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="border-t border-slate-700/50"
+              className="border-t border-border"
             >
               <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                 {rules.map((rule) => (
@@ -1003,19 +1003,19 @@ export default function SecurityPage() {
       </div>
 
       {/* Danger Zone: Lockdown & Blocked IPs */}
-      <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-red-500/30 overflow-hidden">
+      <div className="bg-surface backdrop-blur-sm rounded-vault border border-red-500/30 overflow-hidden">
         <button
           onClick={() => toggleSection('lockdown')}
-          className="w-full flex items-center justify-between p-4 hover:bg-slate-700/30 transition-colors"
+          className="w-full flex items-center justify-between p-4 hover:bg-surface-elevated transition-colors"
         >
           <div className="flex items-center gap-3">
             <Lock className="w-5 h-5 text-red-400" />
             <span className="font-semibold text-white">Danger Zone</span>
           </div>
           {expandedSections.lockdown ? (
-            <ChevronDown className="w-5 h-5 text-slate-400" />
+            <ChevronDown className="w-5 h-5 text-ink-secondary" />
           ) : (
-            <ChevronRight className="w-5 h-5 text-slate-400" />
+            <ChevronRight className="w-5 h-5 text-ink-secondary" />
           )}
         </button>
         <AnimatePresence>
@@ -1024,7 +1024,7 @@ export default function SecurityPage() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="border-t border-slate-700/50"
+              className="border-t border-border"
             >
               <div className="p-4 space-y-6">
                 {/* Lockdown Controls */}
@@ -1033,10 +1033,10 @@ export default function SecurityPage() {
                     <Lock className="w-5 h-5 text-red-400" />
                     Lockdown Mode
                   </h3>
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-700/30 border border-slate-700/50">
+                  <div className="flex items-center justify-between p-4 rounded-vault bg-surface-elevated border border-border">
                     <div>
                       <span className="text-white font-medium">System Lockdown</span>
-                      <p className="text-xs text-slate-500 mt-1">Block access from unknown IPs and devices</p>
+                      <p className="text-xs text-ink-muted mt-1">Block access from unknown IPs and devices</p>
                       {lockdown?.enabled && lockdown.reason && (
                         <p className="text-xs text-red-400 mt-1">Reason: {lockdown.reason}</p>
                       )}
@@ -1045,7 +1045,7 @@ export default function SecurityPage() {
                       className={`px-3 py-1.5 rounded-full text-sm font-medium ${
                         lockdown?.enabled
                           ? 'bg-red-500/20 text-red-400'
-                          : 'bg-slate-600/50 text-slate-400'
+                          : 'bg-surface-elevated text-ink-secondary'
                       }`}
                     >
                       {lockdown?.enabled ? 'Enabled' : 'Disabled'}
@@ -1055,7 +1055,7 @@ export default function SecurityPage() {
                     {!lockdown?.enabled ? (
                       <button
                         onClick={handleEnableLockdown}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-medium transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-vault bg-red-500 hover:bg-red-400 text-white font-medium transition-colors"
                       >
                         <Lock className="w-4 h-4" />
                         Enable Lockdown
@@ -1063,7 +1063,7 @@ export default function SecurityPage() {
                     ) : (
                       <button
                         onClick={handleDisableLockdown}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-medium transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-vault bg-emerald-500 hover:bg-emerald-400 text-white font-medium transition-colors"
                       >
                         <Unlock className="w-4 h-4" />
                         Disable Lockdown
@@ -1077,26 +1077,26 @@ export default function SecurityPage() {
                   <h3 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
                     <Ban className="w-5 h-5 text-red-400" />
                     Blocked IPs
-                    <span className="text-xs text-slate-500 bg-slate-700/50 px-2 py-0.5 rounded-full">
+                    <span className="text-xs text-ink-muted bg-surface-elevated px-2 py-0.5 rounded-full">
                       {blockedIPs.length}
                     </span>
                   </h3>
                   <div className="space-y-2">
                     {blockedIPs.length === 0 ? (
-                      <p className="text-sm text-slate-500 text-center py-4">No blocked IPs</p>
+                      <p className="text-sm text-ink-muted text-center py-4">No blocked IPs</p>
                     ) : (
                       blockedIPs.map((ip) => (
                         <div
                           key={ip.ip_address}
-                          className="flex items-center justify-between p-3 rounded-xl bg-slate-700/30"
+                          className="flex items-center justify-between p-3 rounded-vault bg-surface-elevated"
                         >
                           <div>
                             <code className="text-white">{ip.ip_address}</code>
-                            {ip.reason && <span className="text-xs text-slate-500 ml-2">{ip.reason}</span>}
+                            {ip.reason && <span className="text-xs text-ink-muted ml-2">{ip.reason}</span>}
                           </div>
                           <button
                             onClick={() => handleUnblockIP(ip.ip_address)}
-                            className="px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-emerald-500/20 hover:text-emerald-400 text-slate-300 text-xs transition-colors"
+                            className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-archie-success-glow/20 hover:text-archie-success-glow text-ink-secondary text-xs transition-colors"
                           >
                             Unblock
                           </button>

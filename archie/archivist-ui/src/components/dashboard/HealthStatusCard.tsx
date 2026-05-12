@@ -23,9 +23,9 @@ function getStatusConfig(status: 'healthy' | 'degraded' | 'down') {
     case 'healthy':
       return {
         icon: CheckCircle,
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/20',
-        border: 'border-emerald-500/30',
+        color: 'text-archie-success-glow',
+        bg: 'bg-archie-success-glow/20',
+        border: 'border-archie-success-glow/30',
         glow: 'shadow-emerald-500/20',
         label: 'All Systems Operational'
       };
@@ -59,8 +59,8 @@ export function HealthStatusCard({ status, uptime, percyConnected, percyLastSeen
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className={`
-        relative overflow-hidden rounded-2xl p-6
-        bg-slate-800/50 backdrop-blur-sm
+        relative overflow-hidden rounded-vault p-6
+        bg-surface 
         border ${config.border}
         shadow-lg ${config.glow}
       `}
@@ -71,13 +71,13 @@ export function HealthStatusCard({ status, uptime, percyConnected, percyLastSeen
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
           {/* Main status icon */}
-          <div className={`p-3 rounded-xl ${config.bg}`}>
+          <div className={`p-3 rounded-vault ${config.bg}`}>
             <StatusIcon className={`w-8 h-8 ${config.color}`} />
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-white">{config.label}</h3>
-            <div className="flex items-center gap-2 mt-1 text-sm text-slate-400">
+            <h3 className="text-lg font-semibold text-ink">{config.label}</h3>
+            <div className="flex items-center gap-2 mt-1 text-sm text-ink-secondary">
               <Activity className="w-4 h-4" />
               <span>Uptime: {formatUptime(uptime)}</span>
             </div>
@@ -89,8 +89,8 @@ export function HealthStatusCard({ status, uptime, percyConnected, percyLastSeen
           <div className={`
             flex items-center gap-2 px-3 py-1.5 rounded-full text-sm
             ${percyConnected
-              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-              : 'bg-slate-700/50 text-slate-400 border border-slate-600/30'
+              ? 'bg-archie-purple/20 text-archie-purple border border-archie-purple/30'
+              : 'bg-surface-elevated text-ink-secondary border border-border'
             }
           `}>
             {percyConnected ? (
@@ -106,7 +106,7 @@ export function HealthStatusCard({ status, uptime, percyConnected, percyLastSeen
             )}
           </div>
           {percyLastSeen && !percyConnected && (
-            <span className="text-xs text-slate-500">Last seen: {percyLastSeen}</span>
+            <span className="text-xs text-ink-muted">Last seen: {percyLastSeen}</span>
           )}
         </div>
       </div>

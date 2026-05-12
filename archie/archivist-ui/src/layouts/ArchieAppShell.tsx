@@ -4,7 +4,7 @@ import Header from '../components/layout/Header';
 
 export function ArchieAppShell() {
   return (
-    <div className="flex h-screen bg-slate-900 overflow-y-hidden overflow-x-visible">
+    <div className="flex h-screen bg-bg text-ink overflow-y-hidden overflow-x-visible">
       {/* Sidebar - sticky */}
       <ArchieSidebar />
 

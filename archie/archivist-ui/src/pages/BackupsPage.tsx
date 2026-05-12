@@ -153,8 +153,8 @@ export default function BackupsPage() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400">Loading backups...</p>
+          <RefreshCw className="w-8 h-8 text-archie-purple animate-spin mx-auto mb-4" />
+          <p className="text-ink-secondary">Loading backups...</p>
         </div>
       </div>
     );
@@ -166,13 +166,13 @@ export default function BackupsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Backups</h1>
-          <p className="text-sm text-slate-400">Automated snapshotting & recovery for your archive</p>
+          <p className="text-sm text-ink-secondary">Automated snapshotting & recovery for your archive</p>
         </div>
         <div className="flex items-center gap-3">
           <motion.button
             onClick={() => handleCreateBackup('full')}
             disabled={isCreating}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-vault bg-archie-purple hover:bg-archie-purple text-white font-medium transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -186,7 +186,7 @@ export default function BackupsPage() {
           <motion.button
             onClick={() => loadData(true)}
             disabled={isRefreshing}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -232,9 +232,9 @@ export default function BackupsPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Backup Sources */}
-          <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="bg-surface backdrop-blur-sm rounded-vault border border-border p-6">
             <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-              <Database className="w-5 h-5 text-purple-400" />
+              <Database className="w-5 h-5 text-archie-purple" />
               Backup Sources
             </h3>
             <div className="space-y-3">
@@ -243,19 +243,19 @@ export default function BackupsPage() {
                 return (
                   <div
                     key={source.name}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-700/30"
+                    className="flex items-center justify-between p-3 rounded-vault bg-surface-elevated"
                   >
                     <div className="flex items-center gap-3">
-                      <Icon className="w-5 h-5 text-slate-400" />
+                      <Icon className="w-5 h-5 text-ink-secondary" />
                       <div>
                         <span className="text-sm text-white font-medium">{source.name}</span>
-                        <span className="text-xs text-slate-500 block">{source.itemCount} items</span>
+                        <span className="text-xs text-ink-muted block">{source.itemCount} items</span>
                       </div>
                     </div>
                     <span className={`px-2 py-1 rounded-full text-xs ${
                       source.status === 'included'
-                        ? 'bg-emerald-500/20 text-emerald-400'
-                        : 'bg-slate-600/50 text-slate-400'
+                        ? 'bg-archie-success-glow/20 text-archie-success-glow'
+                        : 'bg-surface-elevated text-ink-secondary'
                     }`}>
                       {source.status}
                     </span>
@@ -266,16 +266,16 @@ export default function BackupsPage() {
           </div>
 
           {/* Quick Actions */}
-          <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="bg-surface backdrop-blur-sm rounded-vault border border-border p-6">
             <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-              <Settings className="w-5 h-5 text-purple-400" />
+              <Settings className="w-5 h-5 text-archie-purple" />
               Quick Actions
             </h3>
             <div className="space-y-2">
               <button
                 onClick={() => handleCreateBackup('memory')}
                 disabled={isCreating}
-                className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-700/30 hover:bg-slate-700/50 text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+                className="w-full flex items-center gap-3 p-3 rounded-vault bg-surface-elevated hover:bg-surface-elevated text-ink-secondary hover:text-ink transition-colors disabled:opacity-50"
               >
                 <Database className="w-5 h-5" />
                 <span>Backup Memories Only</span>
@@ -283,7 +283,7 @@ export default function BackupsPage() {
               <button
                 onClick={() => handleCreateBackup('files')}
                 disabled={isCreating}
-                className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-700/30 hover:bg-slate-700/50 text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+                className="w-full flex items-center gap-3 p-3 rounded-vault bg-surface-elevated hover:bg-surface-elevated text-ink-secondary hover:text-ink transition-colors disabled:opacity-50"
               >
                 <FileText className="w-5 h-5" />
                 <span>Backup Files Only</span>
@@ -292,21 +292,21 @@ export default function BackupsPage() {
           </div>
 
           {/* Security Status */}
-          <div className="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700/50 p-6">
+          <div className="bg-surface backdrop-blur-sm rounded-vault border border-border p-6">
             <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-              <Shield className="w-5 h-5 text-purple-400" />
+              <Shield className="w-5 h-5 text-archie-purple" />
               Security
             </h3>
             <div className="space-y-2">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-sm">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-archie-success-glow/10 text-archie-success-glow text-sm">
                 <CheckCircle className="w-4 h-4" />
                 Encrypted at rest
               </div>
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-sm">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-archie-success-glow/10 text-archie-success-glow text-sm">
                 <CheckCircle className="w-4 h-4" />
                 Encrypted in transit
               </div>
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-sm">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-archie-success-glow/10 text-archie-success-glow text-sm">
                 <CheckCircle className="w-4 h-4" />
                 Integrity verified
               </div>

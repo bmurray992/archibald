@@ -56,19 +56,19 @@ export function BackupStatusCard({ lastBackup, backupCount, nextScheduled, autoB
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Database className="w-5 h-5 text-slate-400" />
-          <h3 className="text-lg font-semibold text-white">Backup Status</h3>
+          <Database className="w-5 h-5 text-ink-secondary" />
+          <h3 className="text-lg font-semibold text-ink">Backup Status</h3>
         </div>
 
         {/* Health indicator */}
         <div className={`
           flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
           ${backupHealthy
-            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+            ? 'bg-archie-success-glow/20 text-archie-success-glow border border-archie-success-glow/30'
             : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
           }
         `}>
@@ -90,40 +90,40 @@ export function BackupStatusCard({ lastBackup, backupCount, nextScheduled, autoB
       {lastBackup ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-slate-400">
+            <div className="flex items-center gap-2 text-sm text-ink-secondary">
               <Clock className="w-4 h-4" />
               <span>Last Backup</span>
             </div>
-            <span className="text-white font-medium">
+            <span className="text-ink font-medium">
               {formatRelativeTime(lastBackup.timestamp)}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">Size</span>
-            <span className="text-white font-medium">{formatBytes(lastBackup.size_bytes)}</span>
+            <span className="text-sm text-ink-secondary">Size</span>
+            <span className="text-ink font-medium">{formatBytes(lastBackup.size_bytes)}</span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">Type</span>
-            <span className="text-white font-medium capitalize">{lastBackup.type}</span>
+            <span className="text-sm text-ink-secondary">Type</span>
+            <span className="text-ink font-medium capitalize">{lastBackup.type}</span>
           </div>
         </div>
       ) : (
-        <div className="py-4 text-center text-slate-400 text-sm">
+        <div className="py-4 text-center text-ink-secondary text-sm">
           No backups yet
         </div>
       )}
 
       {/* Footer */}
-      <div className="mt-4 pt-4 border-t border-slate-700/50 flex justify-between items-center">
-        <div className="flex items-center gap-2 text-sm text-slate-400">
+      <div className="mt-4 pt-4 border-t border-border flex justify-between items-center">
+        <div className="flex items-center gap-2 text-sm text-ink-secondary">
           <Calendar className="w-4 h-4" />
           <span>{backupCount} total backups</span>
         </div>
 
         {nextScheduled && autoBackupEnabled && (
-          <span className="text-xs text-purple-400">
+          <span className="text-xs text-archie-purple">
             Next: {formatFutureTime(nextScheduled)}
           </span>
         )}

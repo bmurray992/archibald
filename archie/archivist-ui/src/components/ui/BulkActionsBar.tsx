@@ -29,15 +29,15 @@ export function BulkActionsBar({
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30"
         >
-          <div className="flex items-center gap-3 px-4 py-3 bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl">
+          <div className="flex items-center gap-3 px-4 py-3 bg-surface backdrop-blur-xl border border-border rounded-vault shadow-2xl">
             {/* Selection count */}
-            <div className="flex items-center gap-2 pr-3 border-r border-slate-700/50">
+            <div className="flex items-center gap-2 pr-3 border-r border-border">
               <span className="text-sm font-medium text-white">
                 {selectedCount} selected
               </span>
               <button
                 onClick={onClearSelection}
-                className="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                className="p-1 rounded-vault hover:bg-surface text-ink-secondary hover:text-ink transition-colors"
                 title="Clear selection"
               >
                 <X className="w-4 h-4" />
@@ -53,7 +53,7 @@ export function BulkActionsBar({
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                     action.variant === 'danger'
                       ? 'text-red-400 hover:bg-red-500/20'
-                      : 'text-slate-300 hover:bg-slate-800'
+                      : 'text-ink-secondary hover:bg-surface'
                   }`}
                 >
                   {action.icon}

@@ -104,25 +104,25 @@ export default function FileVaultPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white">Files</h1>
-          <p className="text-sm text-slate-400">Browse Archie storage with filters, sort, and preview.</p>
+          <p className="text-sm text-ink-secondary">Browse Archie storage with filters, sort, and preview.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={load}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-300 shadow-sm hover:bg-slate-700"
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-ink-secondary shadow-sm hover:bg-surface-elevated"
           >
             Refresh
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/50 p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm">
         <div className="flex flex-1 items-center gap-2">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by name or tag"
-            className="w-full max-w-xs rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-400 shadow-inner focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="w-full max-w-xs rounded-vault border border-border bg-surface px-3 py-2 text-sm text-white placeholder-slate-400 shadow-inner focus:border-archie-purple focus:outline-none focus:ring-1 focus:ring-archie-orange"
           />
         </div>
         <Select
@@ -167,7 +167,7 @@ export default function FileVaultPage() {
             <button
               onClick={() => setView('list')}
               className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                view === 'list' ? 'bg-purple-600/20 text-purple-300 border border-purple-500/30' : 'bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                view === 'list' ? 'bg-archie-purple/20 text-archie-purple border border-archie-purple/30' : 'bg-surface text-ink-secondary border border-border hover:bg-surface-elevated'
               }`}
             >
               List
@@ -175,7 +175,7 @@ export default function FileVaultPage() {
             <button
               onClick={() => setView('grid')}
               className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                view === 'grid' ? 'bg-purple-600/20 text-purple-300 border border-purple-500/30' : 'bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700'
+                view === 'grid' ? 'bg-archie-purple/20 text-archie-purple border border-archie-purple/30' : 'bg-surface text-ink-secondary border border-border hover:bg-surface-elevated'
               }`}
             >
               Grid
@@ -184,7 +184,7 @@ export default function FileVaultPage() {
         </div>
 
       {state === 'loading' && (
-        <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-4 text-sm text-slate-400 shadow-sm">
+        <div className="rounded-lg border border-border bg-surface p-4 text-sm text-ink-secondary shadow-sm">
           Loading files…
         </div>
       )}
@@ -199,20 +199,20 @@ export default function FileVaultPage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-3">
             {selectedIds.length > 1 && (
-              <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2 text-sm text-slate-300">
+              <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-2 text-sm text-ink-secondary">
                 <div>{selectedIds.length} items selected</div>
                 <button
                   onClick={clearSelection}
-                  className="text-xs font-semibold text-purple-400 hover:text-purple-300"
+                  className="text-xs font-semibold text-archie-purple hover:text-archie-purple"
                 >
                   Clear selection
                 </button>
               </div>
             )}
             {view === 'list' ? (
-              <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-800/50 shadow-sm">
+              <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
                 <table className="min-w-full divide-y divide-slate-700 text-sm">
-                  <thead className="bg-slate-800/80">
+                  <thead className="bg-surface">
                     <tr>
                       <Th>Name</Th>
                       <Th>Plugin</Th>
@@ -224,7 +224,7 @@ export default function FileVaultPage() {
                   <tbody className="divide-y divide-slate-700/50">
                     {filtered.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={5} className="px-4 py-6 text-center text-ink-secondary">
                           No files match these filters.
                         </td>
                       </tr>
@@ -233,8 +233,8 @@ export default function FileVaultPage() {
                     <tr
                       key={file.id}
                       onClick={() => toggleSelect(file.id)}
-                      className={`cursor-pointer transition hover:bg-slate-700/50 ${
-                        selectedIds.includes(file.id) ? 'bg-purple-600/20' : ''
+                      className={`cursor-pointer transition hover:bg-surface-elevated ${
+                        selectedIds.includes(file.id) ? 'bg-archie-purple/20' : ''
                       }`}
                     >
                         <Td className="flex items-center gap-2 font-medium text-white">
@@ -242,13 +242,13 @@ export default function FileVaultPage() {
                             type="checkbox"
                             checked={selectedIds.includes(file.id)}
                             onChange={() => toggleSelect(file.id)}
-                            className="h-4 w-4 rounded border-slate-500 bg-slate-700 text-purple-600 focus:ring-purple-500"
+                            className="h-4 w-4 rounded border-border bg-surface-elevated text-archie-purple focus:ring-archie-orange"
                             onClick={(e) => e.stopPropagation()}
                           />
                           {file.filename || 'Untitled'}
                         </Td>
                         <Td>{file.plugin || '—'}</Td>
-                        <Td className="uppercase text-xs tracking-wide text-slate-400">{file.tier || '—'}</Td>
+                        <Td className="uppercase text-xs tracking-wide text-ink-secondary">{file.tier || '—'}</Td>
                         <Td>{formatSize(file.size_bytes)}</Td>
                         <Td>{formatDate(file.updated_at || file.created_at)}</Td>
                       </tr>
@@ -256,10 +256,10 @@ export default function FileVaultPage() {
                   </tbody>
                 </table>
                 {filtered.length > visible.length && (
-                  <div className="border-t border-slate-700 bg-slate-800/50 px-4 py-3 text-center">
+                  <div className="border-t border-border bg-surface px-4 py-3 text-center">
                     <button
                       onClick={() => setPage((p) => p + 1)}
-                      className="rounded-md border border-slate-600 bg-slate-700 px-3 py-2 text-sm font-medium text-slate-300 shadow-sm hover:bg-slate-600"
+                      className="rounded-vault border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink-secondary shadow-sm hover:bg-surface-elevated"
                     >
                       Load more
                     </button>
@@ -269,7 +269,7 @@ export default function FileVaultPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {filtered.length === 0 && (
-                  <div className="col-span-full rounded-lg border border-slate-700 bg-slate-800/50 p-6 text-center text-slate-400 shadow-sm">
+                  <div className="col-span-full rounded-lg border border-border bg-surface p-6 text-center text-ink-secondary shadow-sm">
                     No files match these filters.
                   </div>
                 )}
@@ -277,8 +277,8 @@ export default function FileVaultPage() {
                   <button
                     key={file.id}
                     onClick={() => toggleSelect(file.id)}
-                    className={`flex flex-col items-start gap-2 rounded-lg border px-4 py-3 text-left shadow-sm transition hover:border-purple-500/30 hover:bg-slate-700/50 ${
-                      selectedIds.includes(file.id) ? 'border-purple-500/50 bg-purple-600/20' : 'border-slate-700 bg-slate-800/50'
+                    className={`flex flex-col items-start gap-2 rounded-lg border px-4 py-3 text-left shadow-sm transition hover:border-archie-purple/30 hover:bg-surface-elevated ${
+                      selectedIds.includes(file.id) ? 'border-archie-purple/50 bg-archie-purple/20' : 'border-border bg-surface'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
@@ -287,15 +287,15 @@ export default function FileVaultPage() {
                           type="checkbox"
                           checked={selectedIds.includes(file.id)}
                           onChange={() => toggleSelect(file.id)}
-                          className="h-4 w-4 rounded border-slate-500 bg-slate-700 text-purple-600 focus:ring-purple-500"
+                          className="h-4 w-4 rounded border-border bg-surface-elevated text-archie-purple focus:ring-archie-orange"
                           onClick={(e) => e.stopPropagation()}
                         />
                         {file.filename || 'Untitled'}
                       </div>
-                      <span className="text-xs uppercase tracking-wide text-slate-400">{file.tier || '—'}</span>
+                      <span className="text-xs uppercase tracking-wide text-ink-secondary">{file.tier || '—'}</span>
                     </div>
-                    <div className="text-sm text-slate-400">{file.plugin || 'General'}</div>
-                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <div className="text-sm text-ink-secondary">{file.plugin || 'General'}</div>
+                    <div className="flex items-center gap-3 text-xs text-ink-muted">
                       <span>{formatSize(file.size_bytes)}</span>
                       <span>•</span>
                       <span>{formatDate(file.updated_at || file.created_at)}</span>
@@ -306,7 +306,7 @@ export default function FileVaultPage() {
                   <div className="col-span-full text-center">
                     <button
                       onClick={() => setPage((p) => p + 1)}
-                      className="rounded-md border border-slate-600 bg-slate-700 px-3 py-2 text-sm font-medium text-slate-300 shadow-sm hover:bg-slate-600"
+                      className="rounded-vault border border-border bg-surface-elevated px-3 py-2 text-sm font-medium text-ink-secondary shadow-sm hover:bg-surface-elevated"
                     >
                       Load more
                     </button>
@@ -317,15 +317,15 @@ export default function FileVaultPage() {
           </div>
 
           <div className="lg:col-span-1">
-            <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-4 shadow-sm">
+            <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
               <h3 className="text-sm font-semibold text-white">Preview</h3>
               {!selected && (
-                <p className="mt-3 text-sm text-slate-400">Select a file to see details.</p>
+                <p className="mt-3 text-sm text-ink-secondary">Select a file to see details.</p>
               )}
               {selected && (
-                <div className="mt-3 space-y-2 text-sm text-slate-300">
+                <div className="mt-3 space-y-2 text-sm text-ink-secondary">
                   <div>
-                    <div className="text-xs uppercase tracking-wide text-slate-500">Name</div>
+                    <div className="text-xs uppercase tracking-wide text-ink-muted">Name</div>
                     <div className="font-semibold text-white">{selected.filename || 'Untitled'}</div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -336,17 +336,17 @@ export default function FileVaultPage() {
                   </div>
                   {selected.tags && selected.tags.length > 0 && (
                     <div>
-                      <div className="text-xs uppercase tracking-wide text-slate-500">Tags</div>
+                      <div className="text-xs uppercase tracking-wide text-ink-muted">Tags</div>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {selected.tags.map((tag) => (
-                          <span key={tag} className="rounded-full bg-slate-700 px-2 py-1 text-xs text-slate-300">
+                          <span key={tag} className="rounded-full bg-surface-elevated px-2 py-1 text-xs text-ink-secondary">
                             {tag}
                           </span>
                         ))}
                       </div>
                     </div>
                   )}
-                  <div className="pt-2 text-xs text-slate-500">Preview actions coming soon.</div>
+                  <div className="pt-2 text-xs text-ink-muted">Preview actions coming soon.</div>
                 </div>
               )}
             </div>
@@ -358,11 +358,11 @@ export default function FileVaultPage() {
 }
 
 function Th({ children }: { children: React.ReactNode }) {
-  return <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">{children}</th>;
+  return <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-secondary">{children}</th>;
 }
 
 function Td({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <td className={`px-4 py-3 text-slate-300 ${className}`}>{children}</td>;
+  return <td className={`px-4 py-3 text-ink-secondary ${className}`}>{children}</td>;
 }
 
 function Select({
@@ -377,12 +377,12 @@ function Select({
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-400">
-      <span className="text-xs uppercase tracking-wide text-slate-500">{label}</span>
+    <label className="flex items-center gap-2 text-sm text-ink-secondary">
+      <span className="text-xs uppercase tracking-wide text-ink-muted">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-md border border-slate-600 bg-slate-800 px-2 py-1 text-sm text-slate-300 shadow-inner focus:border-purple-500 focus:outline-none"
+        className="rounded-vault border border-border bg-surface px-2 py-1 text-sm text-ink-secondary shadow-inner focus:border-archie-purple focus:outline-none"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -397,8 +397,8 @@ function Select({
 function PreviewField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="text-sm text-slate-300">{value || '—'}</div>
+      <div className="text-[11px] uppercase tracking-wide text-ink-muted">{label}</div>
+      <div className="text-sm text-ink-secondary">{value || '—'}</div>
     </div>
   );
 }

@@ -35,8 +35,20 @@ interface SettingsContextValue {
   refresh: () => Promise<void>;
 }
 
+const THEME_STORAGE_KEY = 'archie-theme';
+
+function readThemeFromStorage(): ThemeMode {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+      return stored;
+    }
+  } catch { /* localStorage unavailable */ }
+  return 'light';
+}
+
 const defaultSettings: AppearanceSettings = {
-  theme_mode: 'dark',
+  theme_mode: readThemeFromStorage(),
   accent_color: 'purple',
   density: 'comfortable',
   reduce_motion: false,
@@ -112,6 +124,12 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
       root.classList.add('light');
       root.classList.remove('dark');
     }
+
+    // Persist mode for inline-script bootstrap on next load and for
+    // pre-auth surfaces (login) that don't fetch backend settings.
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, settings.theme_mode);
+    } catch { /* localStorage unavailable */ }
 
     // Accent color as CSS variable
     root.style.setProperty('--accent-color', settings.accent_color);

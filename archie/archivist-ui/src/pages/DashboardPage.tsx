@@ -160,8 +160,8 @@ export default function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400">Loading dashboard...</p>
+          <RefreshCw className="w-8 h-8 text-archie-purple animate-spin mx-auto mb-4" />
+          <p className="text-ink-secondary">Loading dashboard...</p>
         </div>
       </div>
     );
@@ -174,7 +174,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold text-white">Dashboard</h1>
           {lastRefresh && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-muted">
               Last updated: {lastRefresh.toLocaleTimeString()}
             </p>
           )}
@@ -182,7 +182,7 @@ export default function DashboardPage() {
         <motion.button
           onClick={() => loadDashboardData(true)}
           disabled={isRefreshing}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white hover:border-purple-500/30 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink hover:border-archie-purple/30 transition-colors disabled:opacity-50"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >

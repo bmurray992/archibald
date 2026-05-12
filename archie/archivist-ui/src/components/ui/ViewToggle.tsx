@@ -7,13 +7,13 @@ interface ViewToggleProps {
 
 export function ViewToggle({ view, onChange }: ViewToggleProps) {
   return (
-    <div className="flex items-center bg-slate-800/50 rounded-lg p-1 border border-slate-700/50">
+    <div className="flex items-center bg-surface rounded-lg p-1 border border-border">
       <button
         onClick={() => onChange('grid')}
-        className={`p-2 rounded-md transition-colors ${
+        className={`p-2 rounded-vault transition-colors ${
           view === 'grid'
-            ? 'bg-purple-600 text-white'
-            : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+            ? 'bg-archie-purple text-white'
+            : 'text-ink-secondary hover:text-ink hover:bg-surface-elevated'
         }`}
         title="Grid view"
       >
@@ -21,10 +21,10 @@ export function ViewToggle({ view, onChange }: ViewToggleProps) {
       </button>
       <button
         onClick={() => onChange('list')}
-        className={`p-2 rounded-md transition-colors ${
+        className={`p-2 rounded-vault transition-colors ${
           view === 'list'
-            ? 'bg-purple-600 text-white'
-            : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+            ? 'bg-archie-purple text-white'
+            : 'text-ink-secondary hover:text-ink hover:bg-surface-elevated'
         }`}
         title="List view"
       >

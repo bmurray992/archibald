@@ -99,6 +99,34 @@ This is the *family connection* to Percy. The orange spark is shared across both
 
 Two colors carry the entire emotional weight: **Purple** = authority, depth, considered judgment (the resting state). **Orange** = energy, focus, the active spark (sparingly applied). Everything else is grayscale or near-grayscale.
 
+### Dark variant
+
+Light is the default. Dark is a sanctioned alternate surface for users who prefer it (and for ambient contexts like night, dim rooms, or long reading sessions). The brand mark, the sidebar purple, and the orange spark are unchanged across modes — only the page surfaces, text, and borders shift. Treat dark as "the same archive in a dim reading room," not a different brand.
+
+| Token | Hex / value | Role |
+|---|---|---|
+| `--archie-bg-dark` | `#0B0E16` | Page background — deep slate, not pure black |
+| `--archie-surface-dark` | `#161B26` | Cards |
+| `--archie-surface-dark-elevated` | `#1F2533` | Hovered / raised card |
+| `--archie-soft-dark` | `rgba(91, 62, 157, 0.12)` | Tag clouds, subtle purple-tinted fills (mirrors `--archie-soft`) |
+| `--archie-border-dark` | `rgba(255, 255, 255, 0.08)` | Default border |
+| `--archie-border-dark-subtle` | `rgba(255, 255, 255, 0.04)` | Hairline dividers |
+| `--archie-text-dark` | `rgba(255, 255, 255, 0.92)` | Body text |
+| `--archie-text-dark-secondary` | `rgba(255, 255, 255, 0.65)` | Secondary text, captions |
+| `--archie-text-dark-muted` | `rgba(255, 255, 255, 0.40)` | Tertiary, placeholder |
+
+**Unchanged across modes:** `--archie-purple` (sidebar in both), `--archie-orange` (accent in both), flame gradient, success/error semantic colors.
+
+**Sidebar in dark mode:** stays `--archie-purple`. The brand spine is constant — purple holds against both paper-white and deep-slate page surfaces.
+
+**Card hover in dark mode:** same rule as light — border shifts to `--archie-orange`, surface lifts to `--archie-surface-dark-elevated`, `translateY(-2px)`.
+
+**Glow in dark mode:** orange glow is more visible against dark; reduce intensity to `0 0 10px rgba(245, 121, 59, 0.18)` (vs. light's `0 0 12px rgba(245, 121, 59, 0.2)`) to avoid over-glow.
+
+**Default mode and toggle:** Light is the first-load default. The toggle lives in two places: a small icon in the app header (cycles light → dark → system) and a 3-way segmented control in Settings → Appearance. Persisted in localStorage as `archie-theme` with values `"light" | "dark" | "system"`. The application root carries `.dark` or `.light` on `<html>`; CSS variables are scoped under `:root` (light) and `.dark` (dark override).
+
+**Login surface respects the persisted theme.** If a user has never logged in (no localStorage), light is shown.
+
 ---
 
 ## 4. Typography

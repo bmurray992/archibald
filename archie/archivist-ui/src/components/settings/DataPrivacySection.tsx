@@ -61,7 +61,7 @@ export function DataPrivacySection() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">Data & Privacy</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-ink-secondary mt-1">
           See what Archie stores and control how it's retained.
         </p>
       </div>
@@ -70,46 +70,46 @@ export function DataPrivacySection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Database className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Database className="w-4 h-4 text-archie-purple" />
           Data Overview
         </h3>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          <div className="p-4 rounded-xl bg-slate-800/40">
-            <Brain className="w-5 h-5 text-purple-400 mb-2" />
+          <div className="p-4 rounded-vault bg-surface">
+            <Brain className="w-5 h-5 text-archie-purple mb-2" />
             <span className="text-2xl font-bold text-white">{stats.memories.toLocaleString()}</span>
-            <span className="text-xs text-slate-500 block">Memories</span>
+            <span className="text-xs text-ink-muted block">Memories</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <FileText className="w-5 h-5 text-blue-400 mb-2" />
             <span className="text-2xl font-bold text-white">{stats.files}</span>
-            <span className="text-xs text-slate-500 block">Files in Vault</span>
+            <span className="text-xs text-ink-muted block">Files in Vault</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
-            <Archive className="w-5 h-5 text-emerald-400 mb-2" />
+          <div className="p-4 rounded-vault bg-surface">
+            <Archive className="w-5 h-5 text-archie-success-glow mb-2" />
             <span className="text-2xl font-bold text-white">{stats.backups}</span>
-            <span className="text-xs text-slate-500 block">Backup Snapshots</span>
+            <span className="text-xs text-ink-muted block">Backup Snapshots</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <Database className="w-5 h-5 text-amber-400 mb-2" />
             <span className="text-2xl font-bold text-white">{stats.totalSize}</span>
-            <span className="text-xs text-slate-500 block">Total Size</span>
+            <span className="text-xs text-ink-muted block">Total Size</span>
           </div>
         </div>
 
         <div className="flex gap-2">
-          <button className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
+          <button className="text-sm text-archie-purple hover:text-archie-purple transition-colors">
             View Vault →
           </button>
-          <span className="text-slate-600">•</span>
-          <button className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
+          <span className="text-ink-muted">•</span>
+          <button className="text-sm text-archie-purple hover:text-archie-purple transition-colors">
             View Backups →
           </button>
-          <span className="text-slate-600">•</span>
-          <button className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
+          <span className="text-ink-muted">•</span>
+          <button className="text-sm text-archie-purple hover:text-archie-purple transition-colors">
             Browse Memories →
           </button>
         </div>
@@ -120,14 +120,14 @@ export function DataPrivacySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Download className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Download className="w-4 h-4 text-archie-purple" />
           Export Data
         </h3>
 
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-ink-secondary mb-4">
           Download a copy of your data. Choose what to include in your export.
         </p>
 
@@ -139,11 +139,11 @@ export function DataPrivacySection() {
           ].map((option) => (
             <div
               key={option.key}
-              className="flex items-center justify-between p-3 rounded-xl bg-slate-800/40"
+              className="flex items-center justify-between p-3 rounded-vault bg-surface"
             >
               <div>
                 <span className="text-sm font-medium text-white">{option.label}</span>
-                <p className="text-xs text-slate-500 mt-0.5">{option.description}</p>
+                <p className="text-xs text-ink-muted mt-0.5">{option.description}</p>
               </div>
               <button
                 onClick={() => setExportOptions(prev => ({
@@ -152,8 +152,8 @@ export function DataPrivacySection() {
                 }))}
                 className={`w-5 h-5 rounded border-2 transition-all flex items-center justify-center ${
                   exportOptions[option.key as keyof typeof exportOptions]
-                    ? 'bg-purple-500 border-purple-500'
-                    : 'border-slate-600 hover:border-slate-500'
+                    ? 'bg-archie-purple border-archie-purple'
+                    : 'border-border hover:border-archie-orange/60'
                 }`}
               >
                 {exportOptions[option.key as keyof typeof exportOptions] && (
@@ -166,13 +166,13 @@ export function DataPrivacySection() {
 
         {isExporting ? (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-purple-400">
+            <div className="flex items-center gap-2 text-sm text-archie-purple">
               <Loader2 className="w-4 h-4 animate-spin" />
               Exporting data...
             </div>
-            <div className="h-2 bg-slate-700/50 rounded-full overflow-hidden">
+            <div className="h-2 bg-surface-elevated rounded-full overflow-hidden">
               <motion.div
-                className="h-full bg-purple-500 rounded-full"
+                className="h-full bg-archie-purple rounded-full"
                 initial={{ width: 0 }}
                 animate={{ width: `${exportProgress}%` }}
               />
@@ -182,7 +182,7 @@ export function DataPrivacySection() {
           <motion.button
             onClick={handleExport}
             disabled={!Object.values(exportOptions).some(v => v)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-archie-purple hover:bg-archie-purple text-white text-sm font-medium transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -197,34 +197,34 @@ export function DataPrivacySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="bg-slate-900/60 border border-rose-900/30 rounded-2xl p-6"
+        className="bg-surface border border-rose-900/30 rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Trash2 className="w-4 h-4 text-rose-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Trash2 className="w-4 h-4 text-archie-error-glow" />
           Delete Data
         </h3>
 
         <div className="space-y-3">
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-sm font-medium text-white">Delete specific memories</span>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Remove individual memories from your archive
                 </p>
               </div>
-              <button className="text-xs text-purple-400 hover:text-purple-300">
+              <button className="text-xs text-archie-purple hover:text-archie-purple">
                 Manage →
               </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
+          <div className="p-4 rounded-vault bg-archie-error-glow/10 border border-archie-error-glow/20">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-archie-error-glow flex-shrink-0 mt-0.5" />
               <div>
                 <span className="text-sm font-medium text-white">Delete all personal data</span>
-                <p className="text-xs text-rose-300/70 mt-0.5">
+                <p className="text-xs text-archie-error-glow mt-0.5">
                   This will permanently delete all memories, files, and backups. This action cannot be undone.
                 </p>
                 <motion.button
@@ -247,33 +247,33 @@ export function DataPrivacySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Shield className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-archie-purple" />
           Privacy & Transparency
         </h3>
 
         <div className="space-y-3 mb-4">
-          <div className="flex items-center gap-2 text-sm text-slate-300">
-            <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-sm text-ink-secondary">
+            <CheckCircle className="w-4 h-4 text-archie-success-glow" />
             All data stored locally on your devices
           </div>
-          <div className="flex items-center gap-2 text-sm text-slate-300">
-            <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-sm text-ink-secondary">
+            <CheckCircle className="w-4 h-4 text-archie-success-glow" />
             Backups encrypted with AES-256
           </div>
-          <div className="flex items-center gap-2 text-sm text-slate-300">
-            <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-sm text-ink-secondary">
+            <CheckCircle className="w-4 h-4 text-archie-success-glow" />
             Only your approved devices can access Archie
           </div>
-          <div className="flex items-center gap-2 text-sm text-slate-300">
-            <Lock className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-sm text-ink-secondary">
+            <Lock className="w-4 h-4 text-archie-success-glow" />
             No data shared with third parties
           </div>
         </div>
 
-        <button className="flex items-center gap-2 text-sm text-purple-400 hover:text-purple-300 transition-colors">
+        <button className="flex items-center gap-2 text-sm text-archie-purple hover:text-archie-purple transition-colors">
           <ExternalLink className="w-4 h-4" />
           View full privacy policy
         </button>
@@ -296,19 +296,19 @@ export function DataPrivacySection() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md z-50"
             >
-              <div className="bg-slate-900 border border-rose-500/30 rounded-2xl p-6">
+              <div className="bg-surface border border-archie-error-glow/30 rounded-vault p-6">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-xl bg-rose-500/20">
-                    <AlertTriangle className="w-6 h-6 text-rose-400" />
+                  <div className="p-2 rounded-vault bg-archie-error-glow/20">
+                    <AlertTriangle className="w-6 h-6 text-archie-error-glow" />
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-white">Delete All Data</h3>
-                    <p className="text-sm text-slate-400">This action is irreversible</p>
+                    <p className="text-sm text-ink-secondary">This action is irreversible</p>
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-300 mb-4">
-                  To confirm, type <span className="font-mono text-rose-400">DELETE ARCHIE DATA</span> below:
+                <p className="text-sm text-ink-secondary mb-4">
+                  To confirm, type <span className="font-mono text-archie-error-glow">DELETE ARCHIE DATA</span> below:
                 </p>
 
                 <input
@@ -316,13 +316,13 @@ export function DataPrivacySection() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder="Type confirmation phrase"
-                  className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none mb-4"
+                  className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-error-glow focus:outline-none mb-4"
                 />
 
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowDeleteConfirm(false)}
-                    className="flex-1 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition-colors"
+                    className="flex-1 px-4 py-2 rounded-lg bg-surface hover:bg-surface-elevated text-white text-sm font-medium transition-colors"
                   >
                     Cancel
                   </button>

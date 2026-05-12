@@ -39,17 +39,26 @@ export function SidebarNavItem({ label, to, icon: Icon, collapsed }: SidebarNavI
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={({ isActive }: { isActive: boolean }) =>
-          `flex items-center gap-2 px-2.5 py-2 rounded-lg transition-all duration-200 group relative ${
+          [
+            'flex items-center gap-2 px-2.5 py-2 rounded-vault group relative',
+            'transition-all duration-300 ease-archie',
+            // BRAND.md §5: active = 4px orange-left + white@15% bg.
+            //              hover  = 4px orange-left (no bg shift).
+            'border-l-4',
             isActive
-              ? 'bg-purple-600/20 text-purple-300'
-              : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
-          }`
+              ? 'border-archie-orange bg-white/15 text-white'
+              : 'border-transparent text-white/80 hover:text-white hover:border-archie-orange/70',
+          ].join(' ')
         }
       >
         {({ isActive }: { isActive: boolean }) => (
           <>
             {/* Icon */}
-            <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-purple-400' : ''}`} />
+            <Icon
+              className={`w-4 h-4 flex-shrink-0 ${
+                isActive ? 'text-archie-orange' : ''
+              }`}
+            />
 
             {/* Label - hidden when collapsed */}
             <motion.span
@@ -70,7 +79,7 @@ export function SidebarNavItem({ label, to, icon: Icon, collapsed }: SidebarNavI
       {/* Tooltip rendered via portal to escape overflow clipping */}
       {collapsed && showTooltip && createPortal(
         <div
-          className="fixed px-2 py-1 bg-slate-900 text-white text-xs rounded pointer-events-none whitespace-nowrap z-[9999] shadow-lg border border-slate-700"
+          className="fixed px-2 py-1 bg-surface text-ink text-xs rounded pointer-events-none whitespace-nowrap z-[9999] shadow-glow-orange border border-border"
           style={{
             top: tooltipPos.top,
             left: tooltipPos.left,

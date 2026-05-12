@@ -79,7 +79,7 @@ export function AccountSection() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+        <Loader2 className="w-8 h-8 text-archie-purple animate-spin" />
       </div>
     );
   }
@@ -90,7 +90,7 @@ export function AccountSection() {
         <p className="text-red-400 mb-4">Failed to load account settings</p>
         <button
           onClick={refresh}
-          className="px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors"
+          className="px-4 py-2 rounded-lg bg-surface text-white hover:bg-surface-elevated transition-colors"
         >
           Retry
         </button>
@@ -104,12 +104,12 @@ export function AccountSection() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Account</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-ink-secondary mt-1">
             Manage your profile and basic account details.
           </p>
         </div>
         {isSaving && (
-          <div className="flex items-center gap-2 text-sm text-purple-400">
+          <div className="flex items-center gap-2 text-sm text-archie-purple">
             <Loader2 className="w-4 h-4 animate-spin" />
             Saving...
           </div>
@@ -120,10 +120,10 @@ export function AccountSection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <User className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <User className="w-4 h-4 text-archie-purple" />
           Profile
         </h3>
 
@@ -133,7 +133,7 @@ export function AccountSection() {
             <div className="w-20 h-20 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center text-2xl font-bold text-white">
               {avatarInitials}
             </div>
-            <button className="text-xs text-purple-400 hover:text-purple-300 transition-colors">
+            <button className="text-xs text-archie-purple hover:text-archie-purple transition-colors">
               Change avatar
             </button>
           </div>
@@ -141,24 +141,24 @@ export function AccountSection() {
           {/* Fields */}
           <div className="flex-1 space-y-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1.5">Display Name</label>
+              <label className="block text-xs text-ink-secondary mb-1.5">Display Name</label>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
+                className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white placeholder:text-ink-muted focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1.5">Timezone</label>
+                <label className="block text-xs text-ink-secondary mb-1.5">Timezone</label>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" />
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md pl-10 pr-3 py-2 text-sm text-white focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all appearance-none cursor-pointer"
+                    className="w-full bg-surface border border-border rounded-vault pl-10 pr-3 py-2 text-sm text-white focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all appearance-none cursor-pointer"
                   >
                     {timezones.map((tz) => (
                       <option key={tz.value} value={tz.value}>
@@ -169,11 +169,11 @@ export function AccountSection() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1.5">Language</label>
+                <label className="block text-xs text-ink-secondary mb-1.5">Language</label>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all appearance-none cursor-pointer"
                 >
                   {languages.map((lang) => (
                     <option key={lang.value} value={lang.value}>
@@ -191,12 +191,12 @@ export function AccountSection() {
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="flex items-center gap-3 mt-6 pt-4 border-t border-slate-800/60"
+            className="flex items-center gap-3 mt-6 pt-4 border-t border-border"
           >
             <motion.button
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-archie-purple hover:bg-archie-purple text-white text-sm font-medium transition-colors disabled:opacity-50"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -206,7 +206,7 @@ export function AccountSection() {
             <button
               onClick={handleRevert}
               disabled={isSaving}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white text-sm font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-ink-secondary hover:text-ink text-sm font-medium transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-4 h-4" />
               Revert
@@ -220,36 +220,36 @@ export function AccountSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <CheckCircle className="w-4 h-4 text-archie-purple" />
           Account Status
         </h3>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl bg-slate-800/40">
-            <span className="text-xs text-slate-500 block mb-1">Status</span>
+          <div className="p-4 rounded-vault bg-surface">
+            <span className="text-xs text-ink-muted block mb-1">Status</span>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-sm font-medium text-emerald-400">Active</span>
+              <span className="text-sm font-medium text-archie-success-glow">Active</span>
             </div>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
-            <span className="text-xs text-slate-500 block mb-1">Role</span>
+          <div className="p-4 rounded-vault bg-surface">
+            <span className="text-xs text-ink-muted block mb-1">Role</span>
             <span className="text-sm font-medium text-white">Owner</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-2 mb-1">
-              <Calendar className="w-3 h-3 text-slate-500" />
-              <span className="text-xs text-slate-500">Account Created</span>
+              <Calendar className="w-3 h-3 text-ink-muted" />
+              <span className="text-xs text-ink-muted">Account Created</span>
             </div>
             <span className="text-sm font-medium text-white">January 15, 2024</span>
           </div>
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-2 mb-1">
-              <Clock className="w-3 h-3 text-slate-500" />
-              <span className="text-xs text-slate-500">Last Login</span>
+              <Clock className="w-3 h-3 text-ink-muted" />
+              <span className="text-xs text-ink-muted">Last Login</span>
             </div>
             <span className="text-sm font-medium text-white">Today</span>
           </div>

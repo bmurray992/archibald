@@ -41,7 +41,7 @@ const TIERS: { value: FilterTier; label: string; icon: React.ReactNode }[] = [
   { value: 'hot', label: 'Hot', icon: <HardDrive className="w-4 h-4 text-orange-400" /> },
   { value: 'warm', label: 'Warm', icon: <HardDrive className="w-4 h-4 text-amber-400" /> },
   { value: 'cold', label: 'Cold', icon: <HardDrive className="w-4 h-4 text-blue-400" /> },
-  { value: 'vault', label: 'Vault', icon: <Shield className="w-4 h-4 text-purple-400" /> },
+  { value: 'vault', label: 'Vault', icon: <Shield className="w-4 h-4 text-archie-purple" /> },
 ];
 
 const SMART_FILTERS = [
@@ -232,8 +232,8 @@ export default function VaultPage() {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-          <p className="text-slate-400">Loading vault...</p>
+          <RefreshCw className="w-8 h-8 text-archie-purple animate-spin mx-auto mb-4" />
+          <p className="text-ink-secondary">Loading vault...</p>
         </div>
       </div>
     );
@@ -242,10 +242,10 @@ export default function VaultPage() {
   return (
     <div className="flex h-full">
       {/* Sidebar */}
-      <div className="w-64 border-r border-slate-800/60 p-4 space-y-6 flex-shrink-0">
+      <div className="w-64 border-r border-border p-4 space-y-6 flex-shrink-0">
         {/* Smart Filters */}
         <div>
-          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Filters</h3>
+          <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">Filters</h3>
           <div className="space-y-1">
             {SMART_FILTERS.map(filter => (
               <button
@@ -253,8 +253,8 @@ export default function VaultPage() {
                 onClick={() => setSmartFilter(filter.value)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
                   smartFilter === filter.value
-                    ? 'bg-purple-600/20 text-purple-300'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
+                    ? 'bg-archie-purple/20 text-archie-purple'
+                    : 'text-ink-secondary hover:bg-surface hover:text-ink'
                 }`}
               >
                 {filter.icon}
@@ -266,7 +266,7 @@ export default function VaultPage() {
 
         {/* Tiers */}
         <div>
-          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Storage Tiers</h3>
+          <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">Storage Tiers</h3>
           <div className="space-y-1">
             {TIERS.map(tier => (
               <button
@@ -274,14 +274,14 @@ export default function VaultPage() {
                 onClick={() => setFilterTier(tier.value)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
                   filterTier === tier.value
-                    ? 'bg-purple-600/20 text-purple-300'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-white'
+                    ? 'bg-archie-purple/20 text-archie-purple'
+                    : 'text-ink-secondary hover:bg-surface hover:text-ink'
                 }`}
               >
                 {tier.icon}
                 {tier.label}
                 {storage && tier.value !== 'all' && (
-                  <span className="ml-auto text-xs text-slate-500">
+                  <span className="ml-auto text-xs text-ink-muted">
                     {storage.by_tier[tier.value]?.files || 0}
                   </span>
                 )}
@@ -291,15 +291,15 @@ export default function VaultPage() {
         </div>
 
         {/* Storage Analytics */}
-        <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/50">
-          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Storage</h3>
+        <div className="p-4 rounded-vault bg-surface border border-border">
+          <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-3">Storage</h3>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Used</span>
+              <span className="text-ink-secondary">Used</span>
               <span className="text-white font-medium">{formatBytes(storage?.total_size_bytes || 0)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Files</span>
+              <span className="text-ink-secondary">Files</span>
               <span className="text-white font-medium">{storage?.total_files || 0}</span>
             </div>
           </div>
@@ -307,11 +307,11 @@ export default function VaultPage() {
 
         {/* Security badges */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-archie-success-glow/10 text-archie-success-glow text-xs">
             <Lock className="w-4 h-4" />
             Encrypted at rest
           </div>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-archie-success-glow/10 text-archie-success-glow text-xs">
             <Shield className="w-4 h-4" />
             Encrypted in transit
           </div>
@@ -321,11 +321,11 @@ export default function VaultPage() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
-        <div className="p-6 border-b border-slate-800/60">
+        <div className="p-6 border-b border-border">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-2xl font-bold text-white">Vault</h1>
-              <p className="text-sm text-slate-400">Your secure archived files</p>
+              <p className="text-sm text-ink-secondary">Your secure archived files</p>
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -336,7 +336,7 @@ export default function VaultPage() {
               />
               <motion.button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-vault bg-archie-purple hover:bg-archie-purple text-white font-medium transition-colors"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
@@ -346,7 +346,7 @@ export default function VaultPage() {
               <motion.button
                 onClick={() => loadData(true)}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:text-white transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink transition-colors disabled:opacity-50"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
@@ -363,18 +363,18 @@ export default function VaultPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortBy)}
-                  className="appearance-none px-3 py-2 pr-8 rounded-lg bg-slate-800/50 border border-slate-700/50 text-sm text-slate-300 cursor-pointer"
+                  className="appearance-none px-3 py-2 pr-8 rounded-lg bg-surface border border-border text-sm text-ink-secondary cursor-pointer"
                 >
                   <option value="updated">Date modified</option>
                   <option value="name">Name</option>
                   <option value="size">Size</option>
                 </select>
-                <SortAsc className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                <SortAsc className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" />
               </div>
 
               <button
                 onClick={() => setSortDesc(!sortDesc)}
-                className="p-2 rounded-lg bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white transition-colors"
+                className="p-2 rounded-lg bg-surface border border-border text-ink-secondary hover:text-ink transition-colors"
               >
                 <SortAsc className={`w-4 h-4 transition-transform ${sortDesc ? 'rotate-180' : ''}`} />
               </button>
@@ -382,7 +382,7 @@ export default function VaultPage() {
 
             <div className="flex items-center gap-3">
               {/* Info bar */}
-              <span className="text-sm text-slate-400">
+              <span className="text-sm text-ink-secondary">
                 {filteredFiles.length} files • {formatBytes(filteredFiles.reduce((sum, f) => sum + (f.size_bytes || 0), 0))}
               </span>
 
@@ -395,9 +395,9 @@ export default function VaultPage() {
         <div className="flex-1 overflow-y-auto p-6">
           {filteredFiles.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-64 text-center">
-              <FileText className="w-12 h-12 text-slate-600 mb-4" />
-              <p className="text-slate-400">No files found</p>
-              <p className="text-sm text-slate-500">Upload files to your vault to get started</p>
+              <FileText className="w-12 h-12 text-ink-muted mb-4" />
+              <p className="text-ink-secondary">No files found</p>
+              <p className="text-sm text-ink-muted">Upload files to your vault to get started</p>
             </div>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -415,22 +415,22 @@ export default function VaultPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-700/50 overflow-hidden">
+            <div className="rounded-vault border border-border overflow-hidden">
               <table className="w-full">
-                <thead className="bg-slate-800/50">
+                <thead className="bg-surface">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Name</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Tier</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Size</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Modified</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase">Actions</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-ink-secondary uppercase">Name</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-ink-secondary uppercase">Tier</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-ink-secondary uppercase">Size</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-ink-secondary uppercase">Modified</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-ink-secondary uppercase">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50">
                   {filteredFiles.map(file => (
                     <tr
                       key={file.id}
-                      className="hover:bg-slate-800/30 cursor-pointer"
+                      className="hover:bg-surface cursor-pointer"
                       onClick={() => handlePreview(file)}
                     >
                       <td className="px-4 py-3">
@@ -440,14 +440,14 @@ export default function VaultPage() {
                             checked={selectedFiles.has(file.id)}
                             onChange={() => toggleSelect(file.id)}
                             onClick={e => e.stopPropagation()}
-                            className="rounded border-slate-600"
+                            className="rounded border-border"
                           />
                           <span className="text-sm text-white truncate max-w-[200px]">{file.filename}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded-full text-xs ${
-                          file.tier === 'vault' ? 'bg-purple-500/20 text-purple-400' :
+                          file.tier === 'vault' ? 'bg-archie-purple/20 text-archie-purple' :
                           file.tier === 'cold' ? 'bg-blue-500/20 text-blue-400' :
                           file.tier === 'warm' ? 'bg-amber-500/20 text-amber-400' :
                           'bg-orange-500/20 text-orange-400'
@@ -455,21 +455,21 @@ export default function VaultPage() {
                           {file.tier || 'hot'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-slate-400">{formatBytes(file.size_bytes)}</td>
-                      <td className="px-4 py-3 text-sm text-slate-400">
+                      <td className="px-4 py-3 text-sm text-ink-secondary">{formatBytes(file.size_bytes)}</td>
+                      <td className="px-4 py-3 text-sm text-ink-secondary">
                         {file.updated_at ? new Date(file.updated_at).toLocaleDateString() : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={e => { e.stopPropagation(); handleDownload(file); }}
-                            className="p-1.5 rounded hover:bg-slate-700 text-slate-400 hover:text-white"
+                            className="p-1.5 rounded hover:bg-surface-elevated text-ink-secondary hover:text-ink"
                           >
                             <Download className="w-4 h-4" />
                           </button>
                           <button
                             onClick={e => { e.stopPropagation(); handleDelete(file); }}
-                            className="p-1.5 rounded hover:bg-red-600/20 text-slate-400 hover:text-red-400"
+                            className="p-1.5 rounded hover:bg-red-600/20 text-ink-secondary hover:text-red-400"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

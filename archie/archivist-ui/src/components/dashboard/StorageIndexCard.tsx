@@ -32,10 +32,10 @@ const pluginColors: Record<string, string> = {
   media: 'text-pink-400',
   research: 'text-blue-400',
   journal: 'text-amber-400',
-  calendar: 'text-emerald-400',
+  calendar: 'text-archie-success-glow',
   reminders: 'text-orange-400',
   health: 'text-red-400',
-  tasks: 'text-purple-400',
+  tasks: 'text-archie-purple',
 };
 
 export function StorageIndexCard({ totalFiles, totalSizeBytes, byPlugin }: StorageIndexCardProps) {
@@ -52,32 +52,32 @@ export function StorageIndexCard({ totalFiles, totalSizeBytes, byPlugin }: Stora
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.35 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 cursor-pointer hover:border-purple-500/30 transition-colors"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border cursor-pointer hover:border-archie-purple/30 transition-colors"
       onClick={() => navigate('/files')}
     >
       <div className="flex items-center gap-2 mb-4">
-        <FolderOpen className="w-5 h-5 text-slate-400" />
-        <h3 className="text-lg font-semibold text-white">Storage Index</h3>
+        <FolderOpen className="w-5 h-5 text-ink-secondary" />
+        <h3 className="text-lg font-semibold text-ink">Storage Index</h3>
       </div>
 
       {/* Main stats */}
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div>
-          <div className="text-3xl font-bold text-white">{totalFiles.toLocaleString()}</div>
-          <div className="text-sm text-slate-400">Files Indexed</div>
+          <div className="text-3xl font-bold text-ink">{totalFiles.toLocaleString()}</div>
+          <div className="text-sm text-ink-secondary">Files Indexed</div>
         </div>
         <div className="text-right">
-          <div className="text-2xl font-bold text-white">{formatBytes(totalSizeBytes)}</div>
-          <div className="text-sm text-slate-400">Total Size</div>
+          <div className="text-2xl font-bold text-ink">{formatBytes(totalSizeBytes)}</div>
+          <div className="text-sm text-ink-secondary">Total Size</div>
         </div>
       </div>
 
       {/* Plugin breakdown with bars */}
-      <div className="space-y-3 mt-4 pt-4 border-t border-slate-700/50">
-        <div className="text-xs text-slate-500 mb-2">By Category</div>
+      <div className="space-y-3 mt-4 pt-4 border-t border-border">
+        <div className="text-xs text-ink-muted mb-2">By Category</div>
         {sortedPlugins.map(([plugin, data]) => {
           const Icon = pluginIcons[plugin] || File;
-          const color = pluginColors[plugin] || 'text-slate-400';
+          const color = pluginColors[plugin] || 'text-ink-secondary';
           const widthPercent = (data.size_bytes / maxSize) * 100;
 
           return (
@@ -85,15 +85,15 @@ export function StorageIndexCard({ totalFiles, totalSizeBytes, byPlugin }: Stora
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Icon className={`w-4 h-4 ${color}`} />
-                  <span className="text-slate-300 capitalize">{plugin}</span>
+                  <span className="text-ink-secondary capitalize">{plugin}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-white font-medium">{formatBytes(data.size_bytes)}</span>
-                  <span className="text-slate-500 ml-2">({data.files})</span>
+                  <span className="text-ink font-medium">{formatBytes(data.size_bytes)}</span>
+                  <span className="text-ink-muted ml-2">({data.files})</span>
                 </div>
               </div>
               {/* Progress bar */}
-              <div className="h-1.5 bg-slate-700/50 rounded-full overflow-hidden">
+              <div className="h-1.5 bg-surface-elevated rounded-full overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${widthPercent}%` }}
@@ -106,7 +106,7 @@ export function StorageIndexCard({ totalFiles, totalSizeBytes, byPlugin }: Stora
         })}
 
         {sortedPlugins.length === 0 && (
-          <div className="text-center text-slate-500 py-4 text-sm">
+          <div className="text-center text-ink-muted py-4 text-sm">
             No files indexed yet
           </div>
         )}

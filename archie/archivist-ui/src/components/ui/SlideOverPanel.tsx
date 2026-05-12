@@ -45,22 +45,22 @@ export function SlideOverPanel({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className={`fixed right-0 top-0 h-full ${widthClasses[width]} w-full bg-slate-900/95 backdrop-blur-xl border-l border-slate-800/60 shadow-2xl z-50 flex flex-col`}
+            className={`fixed right-0 top-0 h-full ${widthClasses[width]} w-full bg-surface backdrop-blur-xl border-l border-border shadow-2xl z-50 flex flex-col`}
           >
             {/* Header */}
             {(title || subtitle) && (
-              <div className="flex items-start justify-between p-6 border-b border-slate-800/60">
+              <div className="flex items-start justify-between p-6 border-b border-border">
                 <div>
                   {title && (
                     <h2 className="text-lg font-semibold text-white">{title}</h2>
                   )}
                   {subtitle && (
-                    <p className="text-sm text-slate-400 mt-1">{subtitle}</p>
+                    <p className="text-sm text-ink-secondary mt-1">{subtitle}</p>
                   )}
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-slate-800/60 text-slate-400 hover:text-white transition-colors"
+                  className="p-2 rounded-lg hover:bg-surface text-ink-secondary hover:text-ink transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

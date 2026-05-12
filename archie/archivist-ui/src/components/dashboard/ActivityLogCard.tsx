@@ -67,11 +67,11 @@ function getActivityColor(action: string, entityType: string): string {
   if (actionLower.includes('backup') || actionLower.includes('restore')) return 'text-blue-400';
 
   switch (entityType) {
-    case 'memory': return 'text-purple-400';
+    case 'memory': return 'text-archie-purple';
     case 'backup': return 'text-blue-400';
-    case 'file': return 'text-emerald-400';
-    case 'system': return 'text-slate-400';
-    default: return 'text-slate-400';
+    case 'file': return 'text-archie-success-glow';
+    case 'system': return 'text-ink-secondary';
+    default: return 'text-ink-secondary';
   }
 }
 
@@ -81,21 +81,21 @@ export function ActivityLogCard({ activities, isLoading }: ActivityLogCardProps)
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.45 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Activity className="w-5 h-5 text-slate-400" />
-          <h3 className="text-lg font-semibold text-white">Recent Activity</h3>
+          <Activity className="w-5 h-5 text-ink-secondary" />
+          <h3 className="text-lg font-semibold text-ink">Recent Activity</h3>
         </div>
         {isLoading && (
-          <RefreshCw className="w-4 h-4 text-slate-500 animate-spin" />
+          <RefreshCw className="w-4 h-4 text-ink-muted animate-spin" />
         )}
       </div>
 
       <div className="space-y-1 max-h-48 overflow-y-auto">
         {activities.length === 0 ? (
-          <div className="text-center text-slate-500 py-8 text-sm">
+          <div className="text-center text-ink-muted py-8 text-sm">
             No recent activity
           </div>
         ) : (
@@ -109,18 +109,18 @@ export function ActivityLogCard({ activities, isLoading }: ActivityLogCardProps)
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.5 + i * 0.03 }}
-                className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-slate-700/20 transition-colors"
+                className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-surface-elevated/40 transition-colors"
               >
                 <Icon className={`w-4 h-4 flex-shrink-0 ${color}`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-slate-300 truncate">
+                  <p className="text-sm text-ink-secondary truncate">
                     {activity.action}
                     {activity.details && (
-                      <span className="text-slate-500"> - {activity.details}</span>
+                      <span className="text-ink-muted"> - {activity.details}</span>
                     )}
                   </p>
                 </div>
-                <span className="text-xs text-slate-500 flex-shrink-0">
+                <span className="text-xs text-ink-muted flex-shrink-0">
                   {formatTime(activity.timestamp)}
                 </span>
               </motion.div>
@@ -131,7 +131,7 @@ export function ActivityLogCard({ activities, isLoading }: ActivityLogCardProps)
 
       {/* Fade at bottom for overflow indication */}
       {activities.length > 5 && (
-        <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-slate-800/80 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-surface to-transparent pointer-events-none" />
       )}
     </motion.div>
   );

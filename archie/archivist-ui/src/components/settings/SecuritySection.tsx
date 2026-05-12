@@ -94,7 +94,7 @@ export function SecuritySection() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">Security & Biometrics</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-ink-secondary mt-1">
           Protect access to Archie and your archived data.
         </p>
       </div>
@@ -103,27 +103,27 @@ export function SecuritySection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Lock className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Lock className="w-4 h-4 text-archie-purple" />
           Password
         </h3>
 
         <div className="space-y-4 max-w-md">
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Current Password</label>
+            <label className="block text-xs text-ink-secondary mb-1.5">Current Password</label>
             <div className="relative">
               <input
                 type={showPasswords ? 'text' : 'password'}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all pr-10"
+                className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPasswords(!showPasswords)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-secondary"
               >
                 {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -131,12 +131,12 @@ export function SecuritySection() {
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">New Password</label>
+            <label className="block text-xs text-ink-secondary mb-1.5">New Password</label>
             <input
               type={showPasswords ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
+              className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
             />
             {newPassword && (
               <div className="mt-2">
@@ -145,12 +145,12 @@ export function SecuritySection() {
                     <div
                       key={i}
                       className={`h-1 flex-1 rounded-full transition-colors ${
-                        i < passwordStrength ? strengthColors[passwordStrength - 1] : 'bg-slate-700'
+                        i < passwordStrength ? strengthColors[passwordStrength - 1] : 'bg-surface-elevated'
                       }`}
                     />
                   ))}
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-ink-secondary">
                   Strength: {strengthLabels[passwordStrength - 1] || 'Too Weak'}
                 </span>
               </div>
@@ -158,20 +158,20 @@ export function SecuritySection() {
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Confirm New Password</label>
+            <label className="block text-xs text-ink-secondary mb-1.5">Confirm New Password</label>
             <input
               type={showPasswords ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-purple-500 focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
+              className="w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-purple focus:shadow-[0_0_0_1px_rgba(168,85,247,0.4)] focus:outline-none transition-all"
             />
           </div>
 
-          <ul className="text-xs text-slate-500 space-y-1">
-            <li className={newPassword.length >= 8 ? 'text-emerald-400' : ''}>• At least 8 characters</li>
-            <li className={/[A-Z]/.test(newPassword) ? 'text-emerald-400' : ''}>• One uppercase letter</li>
-            <li className={/[0-9]/.test(newPassword) ? 'text-emerald-400' : ''}>• One number</li>
-            <li className={/[^A-Za-z0-9]/.test(newPassword) ? 'text-emerald-400' : ''}>• One special character</li>
+          <ul className="text-xs text-ink-muted space-y-1">
+            <li className={newPassword.length >= 8 ? 'text-archie-success-glow' : ''}>• At least 8 characters</li>
+            <li className={/[A-Z]/.test(newPassword) ? 'text-archie-success-glow' : ''}>• One uppercase letter</li>
+            <li className={/[0-9]/.test(newPassword) ? 'text-archie-success-glow' : ''}>• One number</li>
+            <li className={/[^A-Za-z0-9]/.test(newPassword) ? 'text-archie-success-glow' : ''}>• One special character</li>
           </ul>
 
           <AnimatePresence>
@@ -180,7 +180,7 @@ export function SecuritySection() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="flex items-center gap-2 text-sm text-rose-400"
+                className="flex items-center gap-2 text-sm text-archie-error-glow"
               >
                 <AlertTriangle className="w-4 h-4" />
                 {passwordError}
@@ -191,7 +191,7 @@ export function SecuritySection() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="flex items-center gap-2 text-sm text-emerald-400"
+                className="flex items-center gap-2 text-sm text-archie-success-glow"
               >
                 <CheckCircle className="w-4 h-4" />
                 Password updated successfully
@@ -202,7 +202,7 @@ export function SecuritySection() {
           <motion.button
             onClick={handleUpdatePassword}
             disabled={isUpdating || !currentPassword || !newPassword || !confirmPassword}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-archie-purple hover:bg-archie-purple text-white text-sm font-medium transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -217,19 +217,19 @@ export function SecuritySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <Fingerprint className="w-4 h-4 text-purple-400" />
+          <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+            <Fingerprint className="w-4 h-4 text-archie-purple" />
             Passkeys & Biometric Login
           </h3>
-          <span className="px-2 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-400">
+          <span className="px-2 py-1 rounded-full text-xs bg-archie-success-glow/20 text-archie-success-glow">
             Enabled
           </span>
         </div>
 
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-ink-secondary mb-4">
           Passkeys let you sign in with Touch ID or your device passcode instead of a password.
         </p>
 
@@ -237,22 +237,22 @@ export function SecuritySection() {
           {passkeys.map((passkey) => (
             <div
               key={passkey.id}
-              className="flex items-center justify-between p-3 rounded-xl bg-slate-800/40"
+              className="flex items-center justify-between p-3 rounded-vault bg-surface"
             >
               <div className="flex items-center gap-3">
-                <Key className="w-5 h-5 text-slate-400" />
+                <Key className="w-5 h-5 text-ink-secondary" />
                 <div>
                   <span className="text-sm font-medium text-white block">{passkey.name}</span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-muted">
                     Created {passkey.createdAt} • Last used {passkey.lastUsed}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button className="text-xs text-slate-400 hover:text-white transition-colors">
+                <button className="text-xs text-ink-secondary hover:text-ink transition-colors">
                   Rename
                 </button>
-                <button className="text-xs text-rose-400 hover:text-rose-300 transition-colors">
+                <button className="text-xs text-archie-error-glow hover:text-archie-error-glow transition-colors">
                   Remove
                 </button>
               </div>
@@ -261,7 +261,7 @@ export function SecuritySection() {
         </div>
 
         <motion.button
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-white text-sm font-medium hover:bg-slate-700/60 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-white text-sm font-medium hover:bg-surface-elevated transition-colors"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -275,25 +275,25 @@ export function SecuritySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Shield className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-archie-purple" />
           Two-Factor Authentication
         </h3>
 
-        <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+        <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
           <div>
             <span className="text-sm font-medium text-white">Two-factor authentication</span>
-            <p className="text-xs text-slate-400 mt-0.5">Add an extra layer of security</p>
+            <p className="text-xs text-ink-secondary mt-0.5">Add an extra layer of security</p>
           </div>
-          <span className="px-2 py-1 rounded-full text-xs bg-slate-700 text-slate-400">
+          <span className="px-2 py-1 rounded-full text-xs bg-surface-elevated text-ink-secondary">
             Not configured
           </span>
         </div>
 
         <motion.button
-          className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-white text-sm font-medium hover:bg-slate-700/60 transition-colors"
+          className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-white text-sm font-medium hover:bg-surface-elevated transition-colors"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
@@ -306,51 +306,51 @@ export function SecuritySection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <Monitor className="w-4 h-4 text-purple-400" />
+          <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+            <Monitor className="w-4 h-4 text-archie-purple" />
             Active Sessions
           </h3>
-          <span className="text-xs text-slate-400">{sessions.length} active</span>
+          <span className="text-xs text-ink-secondary">{sessions.length} active</span>
         </div>
 
         <div className="space-y-2 mb-4">
           {sessions.map((session) => (
             <div
               key={session.id}
-              className={`flex items-center justify-between p-3 rounded-xl ${
-                session.current ? 'bg-purple-500/10 border border-purple-500/30' : 'bg-slate-800/40'
+              className={`flex items-center justify-between p-3 rounded-vault ${
+                session.current ? 'bg-archie-purple/10 border border-archie-purple/30' : 'bg-surface'
               }`}
             >
               <div className="flex items-center gap-3">
                 {session.device.includes('iPhone') ? (
-                  <Smartphone className="w-5 h-5 text-slate-400" />
+                  <Smartphone className="w-5 h-5 text-ink-secondary" />
                 ) : (
-                  <Monitor className="w-5 h-5 text-slate-400" />
+                  <Monitor className="w-5 h-5 text-ink-secondary" />
                 )}
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-white">{session.device}</span>
                     {session.current && (
-                      <span className="px-1.5 py-0.5 rounded text-xs bg-purple-500/20 text-purple-400">
+                      <span className="px-1.5 py-0.5 rounded text-xs bg-archie-purple/20 text-archie-purple">
                         Current
                       </span>
                     )}
                   </div>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-muted">
                     {session.browser} • {session.location}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1 text-xs text-slate-400">
+                <div className="flex items-center gap-1 text-xs text-ink-secondary">
                   <Globe className="w-3 h-3" />
                   {session.lastActive}
                 </div>
                 {!session.current && (
-                  <button className="text-xs text-rose-400 hover:text-rose-300 transition-colors">
+                  <button className="text-xs text-archie-error-glow hover:text-archie-error-glow transition-colors">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
@@ -360,7 +360,7 @@ export function SecuritySection() {
         </div>
 
         <motion.button
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-slate-300 text-sm font-medium hover:bg-rose-500/10 hover:text-rose-400 hover:border-rose-500/30 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary text-sm font-medium hover:bg-archie-error-glow/10 hover:text-archie-error-glow hover:border-archie-error-glow/30 transition-colors"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >

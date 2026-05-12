@@ -57,16 +57,16 @@ export function AdvancedSection() {
 
   const getStatusIcon = (status: DiagnosticResult['status']) => {
     switch (status) {
-      case 'passed': return <CheckCircle className="w-4 h-4 text-emerald-400" />;
-      case 'failed': return <AlertTriangle className="w-4 h-4 text-rose-400" />;
+      case 'passed': return <CheckCircle className="w-4 h-4 text-archie-success-glow" />;
+      case 'failed': return <AlertTriangle className="w-4 h-4 text-archie-error-glow" />;
       case 'warning': return <AlertTriangle className="w-4 h-4 text-amber-400" />;
     }
   };
 
   const getStatusColor = (status: DiagnosticResult['status']) => {
     switch (status) {
-      case 'passed': return 'text-emerald-400';
-      case 'failed': return 'text-rose-400';
+      case 'passed': return 'text-archie-success-glow';
+      case 'failed': return 'text-archie-error-glow';
       case 'warning': return 'text-amber-400';
     }
   };
@@ -76,7 +76,7 @@ export function AdvancedSection() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">Advanced</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-ink-secondary mt-1">
           Diagnostics, logs, and experimental options.
         </p>
       </div>
@@ -85,10 +85,10 @@ export function AdvancedSection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Activity className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Activity className="w-4 h-4 text-archie-purple" />
           Diagnostics
         </h3>
 
@@ -96,7 +96,7 @@ export function AdvancedSection() {
           <motion.button
             onClick={runDiagnostics}
             disabled={isRunningDiagnostics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-archie-purple hover:bg-archie-purple text-white text-sm font-medium transition-colors disabled:opacity-50"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -108,7 +108,7 @@ export function AdvancedSection() {
             Run full health check
           </motion.button>
           <motion.button
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-white text-sm font-medium hover:bg-slate-700/60 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-white text-sm font-medium hover:bg-surface-elevated transition-colors"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -116,7 +116,7 @@ export function AdvancedSection() {
             Verify backup integrity
           </motion.button>
           <motion.button
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-white text-sm font-medium hover:bg-slate-700/60 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-white text-sm font-medium hover:bg-surface-elevated transition-colors"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -139,7 +139,7 @@ export function AdvancedSection() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="flex items-center justify-between p-3 rounded-xl bg-slate-800/40"
+                  className="flex items-center justify-between p-3 rounded-vault bg-surface"
                 >
                   <div className="flex items-center gap-3">
                     {getStatusIcon(result.status)}
@@ -160,14 +160,14 @@ export function AdvancedSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Terminal className="w-4 h-4 text-archie-purple" />
           Logging Level
         </h3>
 
-        <div className="flex gap-2 p-1 rounded-xl bg-slate-800/60 mb-3">
+        <div className="flex gap-2 p-1 rounded-vault bg-surface mb-3">
           {[
             { id: 'normal' as const, label: 'Normal' },
             { id: 'verbose' as const, label: 'Verbose' },
@@ -180,8 +180,8 @@ export function AdvancedSection() {
                 onClick={() => setLogLevel(option.id)}
                 className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                   isSelected
-                    ? 'bg-purple-500/20 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-archie-purple/20 text-white'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {option.label}
@@ -211,20 +211,20 @@ export function AdvancedSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Code className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Code className="w-4 h-4 text-archie-purple" />
           Developer Tools
         </h3>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
-              <Code className="w-5 h-5 text-slate-400" />
+              <Code className="w-5 h-5 text-ink-secondary" />
               <div>
                 <span className="text-sm font-medium text-white">Developer mode</span>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Show additional UI elements and options
                 </p>
               </div>
@@ -232,7 +232,7 @@ export function AdvancedSection() {
             <button
               onClick={() => setDeveloperMode(!developerMode)}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                developerMode ? 'bg-purple-500' : 'bg-slate-700'
+                developerMode ? 'bg-archie-purple' : 'bg-surface-elevated'
               }`}
             >
               <motion.div
@@ -243,12 +243,12 @@ export function AdvancedSection() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
-              <Bug className="w-5 h-5 text-slate-400" />
+              <Bug className="w-5 h-5 text-ink-secondary" />
               <div>
                 <span className="text-sm font-medium text-white">Debug overlays</span>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Show latency, memory usage, and render stats
                 </p>
               </div>
@@ -256,7 +256,7 @@ export function AdvancedSection() {
             <button
               onClick={() => setDebugOverlays(!debugOverlays)}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                debugOverlays ? 'bg-purple-500' : 'bg-slate-700'
+                debugOverlays ? 'bg-archie-purple' : 'bg-surface-elevated'
               }`}
             >
               <motion.div
@@ -267,20 +267,20 @@ export function AdvancedSection() {
             </button>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
-                <RefreshCw className="w-5 h-5 text-slate-400" />
+                <RefreshCw className="w-5 h-5 text-ink-secondary" />
                 <div>
                   <span className="text-sm font-medium text-white">Clear local cache</span>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     Reset cached data and reload from server
                   </p>
                 </div>
               </div>
             </div>
             <motion.button
-              className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
+              className="text-xs text-archie-purple hover:text-archie-purple transition-colors"
               whileHover={{ scale: 1.02 }}
             >
               Clear cache →
@@ -294,22 +294,22 @@ export function AdvancedSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-slate-900/60 border border-purple-900/30 rounded-2xl p-6"
+        className="bg-surface border border-archie-purple/30 rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Beaker className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Beaker className="w-4 h-4 text-archie-purple" />
           Experimental Features
-          <span className="px-1.5 py-0.5 rounded text-xs bg-purple-500/20 text-purple-400">
+          <span className="px-1.5 py-0.5 rounded text-xs bg-archie-purple/20 text-archie-purple">
             exp
           </span>
         </h3>
 
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-ink-secondary mb-4">
           These features are under development and may not work as expected.
         </p>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
               <Zap className="w-5 h-5 text-amber-400" />
               <div>
@@ -319,7 +319,7 @@ export function AdvancedSection() {
                     exp
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Automatically group related memories
                 </p>
               </div>
@@ -330,7 +330,7 @@ export function AdvancedSection() {
                 memoryClustering: !prev.memoryClustering
               }))}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                experimentalFeatures.memoryClustering ? 'bg-purple-500' : 'bg-slate-700'
+                experimentalFeatures.memoryClustering ? 'bg-archie-purple' : 'bg-surface-elevated'
               }`}
             >
               <motion.div
@@ -341,7 +341,7 @@ export function AdvancedSection() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
               <Search className="w-5 h-5 text-blue-400" />
               <div>
@@ -351,7 +351,7 @@ export function AdvancedSection() {
                     exp
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Visual graph view of search results
                 </p>
               </div>
@@ -362,7 +362,7 @@ export function AdvancedSection() {
                 searchVisualization: !prev.searchVisualization
               }))}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                experimentalFeatures.searchVisualization ? 'bg-purple-500' : 'bg-slate-700'
+                experimentalFeatures.searchVisualization ? 'bg-archie-purple' : 'bg-surface-elevated'
               }`}
             >
               <motion.div
@@ -373,17 +373,17 @@ export function AdvancedSection() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
-              <Zap className="w-5 h-5 text-emerald-400" />
+              <Zap className="w-5 h-5 text-archie-success-glow" />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-white">AI-powered insights</span>
-                  <span className="px-1.5 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-400">
+                  <span className="px-1.5 py-0.5 rounded text-xs bg-archie-success-glow/20 text-archie-success-glow">
                     beta
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Generate insights from your memories
                 </p>
               </div>
@@ -394,7 +394,7 @@ export function AdvancedSection() {
                 aiInsights: !prev.aiInsights
               }))}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                experimentalFeatures.aiInsights ? 'bg-purple-500' : 'bg-slate-700'
+                experimentalFeatures.aiInsights ? 'bg-archie-purple' : 'bg-surface-elevated'
               }`}
             >
               <motion.div

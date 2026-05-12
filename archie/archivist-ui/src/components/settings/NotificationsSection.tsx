@@ -98,7 +98,7 @@ export function NotificationsSection() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+        <Loader2 className="w-8 h-8 text-archie-purple animate-spin" />
       </div>
     );
   }
@@ -109,7 +109,7 @@ export function NotificationsSection() {
         <p className="text-red-400 mb-4">Failed to load notification settings</p>
         <button
           onClick={refresh}
-          className="px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors"
+          className="px-4 py-2 rounded-lg bg-surface text-white hover:bg-surface-elevated transition-colors"
         >
           Retry
         </button>
@@ -123,12 +123,12 @@ export function NotificationsSection() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Notifications</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-ink-secondary mt-1">
             Configure alerts for backups, storage, and system health.
           </p>
         </div>
         {isSaving && (
-          <div className="flex items-center gap-2 text-sm text-purple-400">
+          <div className="flex items-center gap-2 text-sm text-archie-purple">
             <Loader2 className="w-4 h-4 animate-spin" />
             Saving...
           </div>
@@ -139,27 +139,27 @@ export function NotificationsSection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Bell className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Bell className="w-4 h-4 text-archie-purple" />
           Notification Channels
         </h3>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
-              <Mail className="w-5 h-5 text-slate-400" />
+              <Mail className="w-5 h-5 text-ink-secondary" />
               <div>
                 <span className="text-sm font-medium text-white">Email notifications</span>
-                <p className="text-xs text-slate-500 mt-0.5">Receive alerts via email</p>
+                <p className="text-xs text-ink-muted mt-0.5">Receive alerts via email</p>
               </div>
             </div>
             <button
               onClick={() => handleToggle('email_enabled', !emailEnabled)}
               disabled={isSaving}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                emailEnabled ? 'bg-purple-500' : 'bg-slate-700'
+                emailEnabled ? 'bg-archie-purple' : 'bg-surface-elevated'
               } ${isSaving ? 'opacity-50' : ''}`}
             >
               <motion.div
@@ -170,19 +170,19 @@ export function NotificationsSection() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40">
+          <div className="flex items-center justify-between p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3">
-              <Monitor className="w-5 h-5 text-slate-400" />
+              <Monitor className="w-5 h-5 text-ink-secondary" />
               <div>
                 <span className="text-sm font-medium text-white">In-app notifications</span>
-                <p className="text-xs text-slate-500 mt-0.5">Show alerts within Archie</p>
+                <p className="text-xs text-ink-muted mt-0.5">Show alerts within Archie</p>
               </div>
             </div>
             <button
               onClick={() => handleToggle('in_app_enabled', !inAppEnabled)}
               disabled={isSaving}
               className={`relative w-11 h-6 rounded-full transition-colors ${
-                inAppEnabled ? 'bg-purple-500' : 'bg-slate-700'
+                inAppEnabled ? 'bg-archie-purple' : 'bg-surface-elevated'
               } ${isSaving ? 'opacity-50' : ''}`}
             >
               <motion.div
@@ -200,10 +200,10 @@ export function NotificationsSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-archie-purple" />
           Alert Types
         </h3>
 
@@ -214,20 +214,20 @@ export function NotificationsSection() {
             return (
               <div
                 key={notification.id}
-                className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40"
+                className="flex items-center justify-between p-4 rounded-vault bg-surface"
               >
                 <div className="flex items-center gap-3">
-                  <Icon className="w-5 h-5 text-slate-400" />
+                  <Icon className="w-5 h-5 text-ink-secondary" />
                   <div>
                     <span className="text-sm font-medium text-white">{notification.label}</span>
-                    <p className="text-xs text-slate-500 mt-0.5">{notification.description}</p>
+                    <p className="text-xs text-ink-muted mt-0.5">{notification.description}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => handleToggle(notification.key, !isEnabled)}
                   disabled={isSaving}
                   className={`relative w-11 h-6 rounded-full transition-colors ${
-                    isEnabled ? 'bg-purple-500' : 'bg-slate-700'
+                    isEnabled ? 'bg-archie-purple' : 'bg-surface-elevated'
                   } ${isSaving ? 'opacity-50' : ''}`}
                 >
                   <motion.div
@@ -247,17 +247,17 @@ export function NotificationsSection() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-archie-purple" />
           Digest & Summary
         </h3>
 
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-slate-800/40">
+          <div className="p-4 rounded-vault bg-surface">
             <div className="flex items-center gap-3 mb-3">
-              <Calendar className="w-5 h-5 text-slate-400" />
+              <Calendar className="w-5 h-5 text-ink-secondary" />
               <span className="text-sm font-medium text-white">Summary frequency</span>
             </div>
             <div className="flex gap-2">
@@ -268,8 +268,8 @@ export function NotificationsSection() {
                   disabled={isSaving}
                   className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all capitalize ${
                     digestFrequency === freq
-                      ? 'bg-purple-500/20 text-white'
-                      : 'text-slate-400 hover:text-white bg-slate-800/60'
+                      ? 'bg-archie-purple/20 text-white'
+                      : 'text-ink-secondary hover:text-ink bg-surface'
                   } ${isSaving ? 'opacity-50' : ''}`}
                 >
                   {freq}
@@ -279,16 +279,16 @@ export function NotificationsSection() {
           </div>
 
           {digestFrequency !== 'never' && (
-            <div className="p-4 rounded-xl bg-slate-800/40">
+            <div className="p-4 rounded-vault bg-surface">
               <div className="flex items-center gap-3 mb-3">
-                <Clock className="w-5 h-5 text-slate-400" />
+                <Clock className="w-5 h-5 text-ink-secondary" />
                 <span className="text-sm font-medium text-white">Delivery time</span>
               </div>
               <select
                 value={digestTime}
                 onChange={(e) => handleTimeChange(e.target.value)}
                 disabled={isSaving}
-                className={`w-full bg-slate-800/60 border border-slate-700/70 rounded-md px-3 py-2 text-sm text-white focus:border-purple-500 focus:outline-none ${
+                className={`w-full bg-surface border border-border rounded-vault px-3 py-2 text-sm text-white focus:border-archie-purple focus:outline-none ${
                   isSaving ? 'opacity-50' : ''
                 }`}
               >

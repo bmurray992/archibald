@@ -46,21 +46,21 @@ export function DevicesCard({ devices }: DevicesCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Smartphone className="w-5 h-5 text-slate-400" />
-          <h3 className="text-lg font-semibold text-white">Connected Devices</h3>
+          <Smartphone className="w-5 h-5 text-ink-secondary" />
+          <h3 className="text-lg font-semibold text-ink">Connected Devices</h3>
         </div>
-        <span className="text-sm text-slate-400">
+        <span className="text-sm text-ink-secondary">
           {activeDevices.length} active
         </span>
       </div>
 
       <div className="space-y-3 max-h-48 overflow-y-auto">
         {devices.length === 0 ? (
-          <div className="text-center text-slate-500 py-8 text-sm">
+          <div className="text-center text-ink-muted py-8 text-sm">
             No devices registered
           </div>
         ) : (
@@ -75,26 +75,26 @@ export function DevicesCard({ devices }: DevicesCardProps) {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.45 + i * 0.05 }}
                 className={`
-                  flex items-center justify-between p-3 rounded-xl
+                  flex items-center justify-between p-3 rounded-vault
                   ${isActive
-                    ? 'bg-slate-700/30 border border-emerald-500/20'
-                    : 'bg-slate-800/30 border border-slate-700/30'
+                    ? 'bg-surface-elevated border border-archie-success-glow/20'
+                    : 'bg-surface border border-border'
                   }
                 `}
               >
                 <div className="flex items-center gap-3">
                   <div className={`
                     p-2 rounded-lg
-                    ${isActive ? 'bg-emerald-500/20' : 'bg-slate-700/50'}
+                    ${isActive ? 'bg-archie-success-glow/20' : 'bg-surface-elevated'}
                   `}>
                     <DeviceIcon className={`
                       w-5 h-5
-                      ${isActive ? 'text-emerald-400' : 'text-slate-500'}
+                      ${isActive ? 'text-archie-success-glow' : 'text-ink-muted'}
                     `} />
                   </div>
                   <div>
-                    <div className="text-white font-medium">{device.name}</div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="text-ink font-medium">{device.name}</div>
+                    <div className="flex items-center gap-2 text-xs text-ink-muted">
                       <Clock className="w-3 h-3" />
                       <span>
                         {device.last_seen
@@ -109,8 +109,8 @@ export function DevicesCard({ devices }: DevicesCardProps) {
                 <div className={`
                   flex items-center gap-1.5 px-2 py-1 rounded-full text-xs
                   ${isActive
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : 'bg-slate-700/50 text-slate-500'
+                    ? 'bg-archie-success-glow/20 text-archie-success-glow'
+                    : 'bg-surface-elevated text-ink-muted'
                   }
                 `}>
                   {isActive ? (

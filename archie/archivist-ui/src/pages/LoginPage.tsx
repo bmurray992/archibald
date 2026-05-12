@@ -101,12 +101,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Radial gradient background glow */}
+    <div className="min-h-screen bg-bg text-ink flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Radial purple-spark glow at top */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: 'radial-gradient(ellipse at top, rgba(120, 80, 255, 0.15), transparent 60%)',
+          background:
+            'radial-gradient(ellipse at top, rgba(91, 62, 157, 0.18), transparent 60%)',
         }}
       />
 
@@ -114,20 +115,10 @@ export default function LoginPage() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
+        transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
         className="relative w-full max-w-md"
       >
-        <div
-          className="
-            bg-slate-900/60 backdrop-blur-lg
-            border border-slate-800/70
-            rounded-2xl
-            shadow-xl shadow-black/40
-            ring-1 ring-white/5
-            px-6 py-8
-            space-y-6
-          "
-        >
+        <div className="bg-surface border border-border rounded-vault px-6 py-8 space-y-6">
           {/* Logo and branding */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -135,21 +126,22 @@ export default function LoginPage() {
             transition={{ delay: 0.1, duration: 0.3 }}
             className="flex flex-col items-center space-y-3"
           >
-            {/* Logo with glow */}
+            {/* Logo with subtle orange-spark glow */}
             <motion.div
               className="relative"
               whileHover={{ scale: 1.02, rotate: 1 }}
               transition={{ duration: 0.2 }}
             >
-              <ArchieLogo className="w-14 h-14 text-purple-400 drop-shadow-[0_0_12px_rgba(138,85,255,0.5)]" />
-              {/* Subtle glow effect */}
-              <div className="absolute inset-0 bg-purple-500/20 blur-xl rounded-full -z-10" />
+              <ArchieLogo className="w-14 h-14" />
+              <div className="absolute inset-0 bg-archie-orange/20 blur-xl rounded-full -z-10" />
             </motion.div>
 
             {/* Title */}
             <div className="text-center">
-              <h1 className="text-xl font-semibold text-white">Welcome to Archie</h1>
-              <p className="text-sm text-slate-400 mt-1">
+              <h1 className="text-xl font-header font-semibold text-ink uppercase tracking-[0.05em]">
+                Welcome to Archie
+              </h1>
+              <p className="text-sm text-ink-secondary mt-1">
                 Secure access to your memory archive
               </p>
             </div>
@@ -168,20 +160,20 @@ export default function LoginPage() {
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-vault bg-archie-error-glow/10 border border-archie-error-glow/30"
               >
-                <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-                <p className="text-sm text-rose-400">{error}</p>
+                <AlertCircle className="w-4 h-4 text-archie-error-glow flex-shrink-0" />
+                <p className="text-sm text-archie-error-glow">{error}</p>
               </motion.div>
             )}
 
             {/* Username field */}
             <div className="space-y-1.5">
-              <label htmlFor="username" className="text-sm text-slate-400">
+              <label htmlFor="username" className="text-sm text-ink-secondary">
                 Username
               </label>
               <div className="relative">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -194,14 +186,11 @@ export default function LoginPage() {
                   required
                   className={`
                     w-full pl-10 pr-3 py-2.5
-                    bg-slate-800/60
-                    border ${error ? 'border-rose-500' : 'border-slate-700/70'}
-                    rounded-lg
-                    text-sm text-white placeholder-slate-500
-                    shadow-[0_0_0_1px_rgba(255,255,255,0.05)]
-                    focus:outline-none focus:border-purple-500
-                    focus:shadow-[0_0_0_1px_rgba(168,85,247,0.5)]
-                    transition-colors transition-shadow duration-150
+                    bg-surface-elevated text-ink placeholder-ink-muted
+                    border ${error ? 'border-archie-error-glow' : 'border-border'}
+                    rounded-vault text-sm
+                    focus:outline-none focus:border-archie-purple
+                    transition-colors duration-300 ease-archie
                   `}
                 />
               </div>
@@ -209,11 +198,11 @@ export default function LoginPage() {
 
             {/* Password field */}
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-sm text-slate-400">
+              <label htmlFor="password" className="text-sm text-ink-secondary">
                 Password
               </label>
               <div className="relative">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -226,20 +215,17 @@ export default function LoginPage() {
                   required
                   className={`
                     w-full pl-10 pr-10 py-2.5
-                    bg-slate-800/60
-                    border ${error ? 'border-rose-500' : 'border-slate-700/70'}
-                    rounded-lg
-                    text-sm text-white placeholder-slate-500
-                    shadow-[0_0_0_1px_rgba(255,255,255,0.05)]
-                    focus:outline-none focus:border-purple-500
-                    focus:shadow-[0_0_0_1px_rgba(168,85,247,0.5)]
-                    transition-colors transition-shadow duration-150
+                    bg-surface-elevated text-ink placeholder-ink-muted
+                    border ${error ? 'border-archie-error-glow' : 'border-border'}
+                    rounded-vault text-sm
+                    focus:outline-none focus:border-archie-purple
+                    transition-colors duration-300 ease-archie
                   `}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink transition-colors"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -250,21 +236,21 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Submit button */}
+            {/* Submit button — BRAND.md primary: dark gradient + 12px + orange glow on hover */}
             <motion.button
               type="submit"
               disabled={isLoading || !username || !password}
-              whileHover={{ scale: 1.01 }}
+              whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.99 }}
-              className={`
+              className="
                 w-full py-2.5
-                bg-purple-600 hover:bg-purple-500
-                rounded-lg
-                text-sm font-medium text-white
-                hover:shadow-[0_0_12px_rgba(168,85,247,0.4)]
-                transition-all duration-150
-                disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-purple-600
-              `}
+                bg-archie-button-primary text-white
+                rounded-vault
+                text-sm font-medium
+                hover:shadow-glow-orange
+                transition-all duration-300 ease-archie
+                disabled:opacity-50 disabled:cursor-not-allowed
+              "
             >
               {isLoading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -297,9 +283,9 @@ export default function LoginPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.3 }}
-            className="pt-4 border-t border-slate-800/50"
+            className="pt-4 border-t border-border-subtle"
           >
-            <p className="text-xs text-center text-slate-500">
+            <p className="text-xs text-center text-ink-muted">
               Archie Memory Archivist
             </p>
           </motion.div>

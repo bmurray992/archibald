@@ -162,7 +162,7 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
     <div className={`relative ${className}`}>
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-secondary" />
         <input
           ref={inputRef}
           type="text"
@@ -171,18 +171,18 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
           onFocus={() => query.trim() && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search files and memories..."
-          className="w-full pl-10 pr-10 py-2 bg-slate-800/60 border border-slate-700 rounded-lg text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+          className="w-full pl-10 pr-10 py-2 bg-surface border border-border rounded-lg text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-archie-orange focus:border-transparent transition-all"
         />
         {query && (
           <button
             onClick={clearQuery}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-secondary hover:text-ink"
           >
             <X className="w-4 h-4" />
           </button>
         )}
         {isLoading && (
-          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 animate-spin" />
+          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-secondary animate-spin" />
         )}
       </div>
 
@@ -190,10 +190,10 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
       {showDropdown && (
         <div
           ref={dropdownRef}
-          className="absolute top-full left-0 right-0 mt-2 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 max-h-[400px] overflow-y-auto"
+          className="absolute top-full left-0 right-0 mt-2 bg-surface border border-border rounded-lg shadow-xl z-50 max-h-[400px] overflow-y-auto"
         >
           {isLoading && !results && (
-            <div className="px-4 py-6 text-center text-slate-400">
+            <div className="px-4 py-6 text-center text-ink-secondary">
               <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
               Searching...
             </div>
@@ -204,7 +204,7 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
           )}
 
           {results && !hasResults && !results.error && (
-            <div className="px-4 py-6 text-center text-slate-400">
+            <div className="px-4 py-6 text-center text-ink-secondary">
               No results found for "{query}"
             </div>
           )}
@@ -214,28 +214,28 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
               {/* Files Section */}
               {results.files.length > 0 && (
                 <div>
-                  <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-800/50 border-b border-slate-700">
+                  <div className="px-3 py-2 text-xs font-semibold text-ink-muted uppercase tracking-wider bg-surface border-b border-border">
                     Files ({results.files.length}{results.hasMoreFiles ? '+' : ''})
                   </div>
                   {results.files.map((file, index) => (
                     <button
                       key={file.id}
                       onClick={() => navigateToResult(file)}
-                      className={`w-full px-3 py-2.5 flex items-start gap-3 hover:bg-slate-700/50 transition-colors text-left ${
-                        highlightedIndex === index ? 'bg-slate-700/50' : ''
+                      className={`w-full px-3 py-2.5 flex items-start gap-3 hover:bg-surface-elevated transition-colors text-left ${
+                        highlightedIndex === index ? 'bg-surface-elevated' : ''
                       }`}
                     >
                       <FileText className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm text-white truncate">{file.name}</div>
-                        <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+                        <div className="text-xs text-ink-secondary flex items-center gap-2 mt-0.5">
                           {file.plugin && <span>{file.plugin}</span>}
-                          {file.tier && <span className="text-slate-500">/ {file.tier}</span>}
+                          {file.tier && <span className="text-ink-muted">/ {file.tier}</span>}
                           {file.sizeBytes && (
-                            <span className="text-slate-500">{formatFileSize(file.sizeBytes)}</span>
+                            <span className="text-ink-muted">{formatFileSize(file.sizeBytes)}</span>
                           )}
                           {file.updatedAt && (
-                            <span className="text-slate-500">{formatDate(file.updatedAt)}</span>
+                            <span className="text-ink-muted">{formatDate(file.updatedAt)}</span>
                           )}
                         </div>
                       </div>
@@ -247,7 +247,7 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
               {/* Memories Section */}
               {results.memories.length > 0 && (
                 <div>
-                  <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-800/50 border-b border-slate-700">
+                  <div className="px-3 py-2 text-xs font-semibold text-ink-muted uppercase tracking-wider bg-surface border-b border-border">
                     Memories ({results.memories.length}{results.hasMoreMemories ? '+' : ''})
                   </div>
                   {results.memories.map((memory, index) => {
@@ -256,22 +256,22 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
                       <button
                         key={memory.id}
                         onClick={() => navigateToResult(memory)}
-                        className={`w-full px-3 py-2.5 flex items-start gap-3 hover:bg-slate-700/50 transition-colors text-left ${
-                          highlightedIndex === actualIndex ? 'bg-slate-700/50' : ''
+                        className={`w-full px-3 py-2.5 flex items-start gap-3 hover:bg-surface-elevated transition-colors text-left ${
+                          highlightedIndex === actualIndex ? 'bg-surface-elevated' : ''
                         }`}
                       >
-                        <BookOpen className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
+                        <BookOpen className="w-5 h-5 text-archie-purple flex-shrink-0 mt-0.5" />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm text-white line-clamp-2">
                             {memory.snippet || memory.title || 'Memory'}
                           </div>
-                          <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+                          <div className="text-xs text-ink-secondary flex items-center gap-2 mt-0.5">
                             {memory.memoryType && <span>{memory.memoryType}</span>}
                             {memory.createdAt && (
-                              <span className="text-slate-500">{formatDate(memory.createdAt)}</span>
+                              <span className="text-ink-muted">{formatDate(memory.createdAt)}</span>
                             )}
                             {memory.tags && memory.tags.length > 0 && (
-                              <span className="text-slate-500">
+                              <span className="text-ink-muted">
                                 {memory.tags.slice(0, 2).join(', ')}
                               </span>
                             )}
@@ -286,7 +286,7 @@ export function UniversalSearchBar({ className = '' }: UniversalSearchBarProps) 
               {/* View all results */}
               <button
                 onClick={navigateToSearchPage}
-                className="w-full px-3 py-3 text-sm text-purple-400 hover:bg-slate-700/50 transition-colors border-t border-slate-700 flex items-center justify-center gap-2"
+                className="w-full px-3 py-3 text-sm text-archie-purple hover:bg-surface-elevated transition-colors border-t border-border flex items-center justify-center gap-2"
               >
                 <Search className="w-4 h-4" />
                 View all results for "{query}"

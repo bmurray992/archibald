@@ -73,7 +73,7 @@ export function ArchieSidebar({ className = '' }: ArchieSidebarProps) {
       initial={{ x: -20, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className={`flex flex-col h-screen sticky top-0 bg-slate-950/95 backdrop-blur-xl border-r border-slate-800/60 relative z-50 ${className}`}
+      className={`flex flex-col h-screen sticky top-0 bg-archie-purple border-r border-white/10 relative z-50 text-white/90 ${className}`}
       style={{
         width: collapsed ? '72px' : '260px',
         transition: 'width 0.2s ease-in-out',
@@ -86,7 +86,7 @@ export function ArchieSidebar({ className = '' }: ArchieSidebarProps) {
       />
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto overflow-x-visible px-3 py-4 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+      <div className="flex-1 overflow-y-auto overflow-x-visible px-3 py-4 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
         {archieNavSections.map((section) => (
           <SidebarNavSection
             key={section.label}

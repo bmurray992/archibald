@@ -46,7 +46,7 @@ const tierConfig = {
   },
   vault: {
     label: 'Vault',
-    color: 'bg-purple-500',
+    color: 'bg-archie-purple',
     icon: Shield,
     description: 'Encrypted'
   },
@@ -72,11 +72,11 @@ export function StoragePressureCard({ totalSizeBytes, capacityBytes, byTier }: S
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border"
     >
       <div className="flex items-center gap-2 mb-4">
-        <Archive className="w-5 h-5 text-slate-400" />
-        <h3 className="text-lg font-semibold text-white">Storage Pressure</h3>
+        <Archive className="w-5 h-5 text-ink-secondary" />
+        <h3 className="text-lg font-semibold text-ink">Storage Pressure</h3>
       </div>
 
       <div className="flex items-center gap-6">
@@ -91,7 +91,7 @@ export function StoragePressureCard({ totalSizeBytes, capacityBytes, byTier }: S
               fill="none"
               stroke="currentColor"
               strokeWidth="3"
-              className="text-slate-700"
+              className="text-ink-muted"
             />
             {/* Tier segments */}
             {segments.map(({ tier, percent, offset }) => (
@@ -111,8 +111,8 @@ export function StoragePressureCard({ totalSizeBytes, capacityBytes, byTier }: S
           </svg>
           {/* Center text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xl font-bold text-white">{usagePercent.toFixed(0)}%</span>
-            <span className="text-xs text-slate-400">Used</span>
+            <span className="text-xl font-bold text-ink">{usagePercent.toFixed(0)}%</span>
+            <span className="text-xs text-ink-secondary">Used</span>
           </div>
         </div>
 
@@ -125,12 +125,12 @@ export function StoragePressureCard({ totalSizeBytes, capacityBytes, byTier }: S
               <div key={tier} className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <div className={`w-2 h-2 rounded-full ${tierConfig[tier].color}`} />
-                  <TierIcon className="w-4 h-4 text-slate-500" />
-                  <span className="text-slate-300">{tierConfig[tier].label}</span>
+                  <TierIcon className="w-4 h-4 text-ink-muted" />
+                  <span className="text-ink-secondary">{tierConfig[tier].label}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-white font-medium">{formatBytes(data.size_bytes)}</span>
-                  <span className="text-slate-500 ml-2">({data.files})</span>
+                  <span className="text-ink font-medium">{formatBytes(data.size_bytes)}</span>
+                  <span className="text-ink-muted ml-2">({data.files})</span>
                 </div>
               </div>
             );
@@ -139,9 +139,9 @@ export function StoragePressureCard({ totalSizeBytes, capacityBytes, byTier }: S
       </div>
 
       {/* Total */}
-      <div className="mt-4 pt-4 border-t border-slate-700/50 flex justify-between items-center">
-        <span className="text-slate-400 text-sm">Total Storage</span>
-        <span className="text-white font-semibold">
+      <div className="mt-4 pt-4 border-t border-border flex justify-between items-center">
+        <span className="text-ink-secondary text-sm">Total Storage</span>
+        <span className="text-ink font-semibold">
           {formatBytes(totalSizeBytes)} / {formatBytes(capacityBytes)}
         </span>
       </div>

@@ -20,7 +20,7 @@ export function SidebarNavSection({ section, collapsed }: SidebarNavSectionProps
         transition={{ duration: 0.2 }}
         className="overflow-hidden"
       >
-        <span className="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
+        <span className="px-3 text-[10px] font-semibold text-white/55 uppercase tracking-[0.08em]">
           {section.label}
         </span>
       </motion.div>

@@ -33,7 +33,7 @@ const tierColors: Record<string, { bg: string; text: string }> = {
   hot: { bg: 'bg-orange-500/20', text: 'text-orange-400' },
   warm: { bg: 'bg-amber-500/20', text: 'text-amber-400' },
   cold: { bg: 'bg-blue-500/20', text: 'text-blue-400' },
-  vault: { bg: 'bg-purple-500/20', text: 'text-purple-400' },
+  vault: { bg: 'bg-archie-purple/20', text: 'text-archie-purple' },
 };
 
 function getFileIcon(filename: string) {
@@ -97,7 +97,7 @@ export function VaultPreviewPanel({
     >
       <div className="p-6 space-y-6">
         {/* Preview area */}
-        <div className="rounded-xl bg-slate-800/50 border border-slate-700/50 p-8 flex items-center justify-center min-h-[200px]">
+        <div className="rounded-vault bg-surface border border-border p-8 flex items-center justify-center min-h-[200px]">
           {isImageFile(file.filename) ? (
             <img
               src={`/storage/download/${file.id}`}
@@ -109,8 +109,8 @@ export function VaultPreviewPanel({
             />
           ) : (
             <div className="text-center">
-              <FileIcon className="w-16 h-16 text-slate-500 mx-auto mb-3" />
-              <p className="text-sm text-slate-400">Preview not available</p>
+              <FileIcon className="w-16 h-16 text-ink-muted mx-auto mb-3" />
+              <p className="text-sm text-ink-secondary">Preview not available</p>
             </div>
           )}
         </div>
@@ -120,46 +120,46 @@ export function VaultPreviewPanel({
           <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Details</h3>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40">
-              <HardDrive className="w-5 h-5 text-slate-500" />
+            <div className="flex items-center gap-3 p-3 rounded-vault bg-surface">
+              <HardDrive className="w-5 h-5 text-ink-muted" />
               <div>
-                <p className="text-xs text-slate-500">Size</p>
+                <p className="text-xs text-ink-muted">Size</p>
                 <p className="text-sm text-white font-medium">{formatBytes(file.size_bytes)}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40">
-              <Shield className="w-5 h-5 text-slate-500" />
+            <div className="flex items-center gap-3 p-3 rounded-vault bg-surface">
+              <Shield className="w-5 h-5 text-ink-muted" />
               <div>
-                <p className="text-xs text-slate-500">Tier</p>
+                <p className="text-xs text-ink-muted">Tier</p>
                 <span className={`text-sm font-medium px-2 py-0.5 rounded-full ${tierStyle.bg} ${tierStyle.text}`}>
                   {tier}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40">
-              <Calendar className="w-5 h-5 text-slate-500" />
+            <div className="flex items-center gap-3 p-3 rounded-vault bg-surface">
+              <Calendar className="w-5 h-5 text-ink-muted" />
               <div>
-                <p className="text-xs text-slate-500">Created</p>
+                <p className="text-xs text-ink-muted">Created</p>
                 <p className="text-sm text-white font-medium">{formatDate(file.created_at)}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40">
-              <Calendar className="w-5 h-5 text-slate-500" />
+            <div className="flex items-center gap-3 p-3 rounded-vault bg-surface">
+              <Calendar className="w-5 h-5 text-ink-muted" />
               <div>
-                <p className="text-xs text-slate-500">Updated</p>
+                <p className="text-xs text-ink-muted">Updated</p>
                 <p className="text-sm text-white font-medium">{formatDate(file.updated_at)}</p>
               </div>
             </div>
           </div>
 
           {file.plugin && (
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40">
-              <Folder className="w-5 h-5 text-slate-500" />
+            <div className="flex items-center gap-3 p-3 rounded-vault bg-surface">
+              <Folder className="w-5 h-5 text-ink-muted" />
               <div>
-                <p className="text-xs text-slate-500">Plugin / Source</p>
+                <p className="text-xs text-ink-muted">Plugin / Source</p>
                 <p className="text-sm text-white font-medium">{file.plugin}</p>
               </div>
             </div>
@@ -167,14 +167,14 @@ export function VaultPreviewPanel({
 
           {/* Tags */}
           {file.tags && file.tags.length > 0 && (
-            <div className="p-3 rounded-xl bg-slate-800/40">
+            <div className="p-3 rounded-vault bg-surface">
               <div className="flex items-center gap-2 mb-2">
-                <Tag className="w-4 h-4 text-slate-500" />
-                <p className="text-xs text-slate-500">Tags</p>
+                <Tag className="w-4 h-4 text-ink-muted" />
+                <p className="text-xs text-ink-muted">Tags</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {file.tags.map((tag, i) => (
-                  <span key={i} className="px-2 py-1 rounded-md text-xs bg-slate-700/50 text-slate-300">
+                  <span key={i} className="px-2 py-1 rounded-vault text-xs bg-surface-elevated text-ink-secondary">
                     {tag}
                   </span>
                 ))}
@@ -185,21 +185,21 @@ export function VaultPreviewPanel({
 
         {/* Security badges */}
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-full text-xs bg-emerald-500/20 text-emerald-400 flex items-center gap-1.5">
+          <span className="px-3 py-1.5 rounded-full text-xs bg-archie-success-glow/20 text-archie-success-glow flex items-center gap-1.5">
             <Shield className="w-3 h-3" />
             Encrypted at rest
           </span>
-          <span className="px-3 py-1.5 rounded-full text-xs bg-emerald-500/20 text-emerald-400 flex items-center gap-1.5">
+          <span className="px-3 py-1.5 rounded-full text-xs bg-archie-success-glow/20 text-archie-success-glow flex items-center gap-1.5">
             <Shield className="w-3 h-3" />
             Encrypted in transit
           </span>
         </div>
 
         {/* Actions */}
-        <div className="space-y-3 pt-4 border-t border-slate-800">
+        <div className="space-y-3 pt-4 border-t border-border">
           <button
             onClick={() => onDownload(file)}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-vault bg-archie-purple hover:bg-archie-purple text-white font-medium transition-colors"
           >
             <Download className="w-5 h-5" />
             Download
@@ -208,7 +208,7 @@ export function VaultPreviewPanel({
           <div className="relative">
             <button
               onClick={() => setShowTierMenu(!showTierMenu)}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-vault bg-surface hover:bg-surface-elevated text-white font-medium transition-colors"
             >
               <ArrowRight className="w-5 h-5" />
               Move to Tier
@@ -218,7 +218,7 @@ export function VaultPreviewPanel({
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-xl bg-slate-800 border border-slate-700 shadow-xl"
+                className="absolute bottom-full left-0 right-0 mb-2 p-2 rounded-vault bg-surface border border-border shadow-xl"
               >
                 {['hot', 'warm', 'cold', 'vault'].filter(t => t !== tier).map((t) => (
                   <button
@@ -227,7 +227,7 @@ export function VaultPreviewPanel({
                       onMoveTier(file, t);
                       setShowTierMenu(false);
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors ${tierColors[t].text}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-surface-elevated transition-colors ${tierColors[t].text}`}
                   >
                     Move to {t}
                   </button>
@@ -238,7 +238,7 @@ export function VaultPreviewPanel({
 
           <button
             onClick={() => onDelete(file)}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 font-medium transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-vault bg-red-600/20 hover:bg-red-600/30 text-red-400 font-medium transition-colors"
           >
             <Trash2 className="w-5 h-5" />
             Delete

@@ -82,7 +82,7 @@ function generateInsights(data: InsightData): Array<{ icon: typeof Lightbulb; te
 
 const typeColors = {
   info: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-  success: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  success: 'text-archie-success-glow bg-archie-success-glow/10 border-archie-success-glow/20',
   warning: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
 };
 
@@ -94,11 +94,11 @@ export function DataInsightsCard({ data }: DataInsightsCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5 }}
-      className="relative overflow-hidden rounded-2xl p-6 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50"
+      className="relative overflow-hidden rounded-vault p-6 bg-surface border border-border"
     >
       <div className="flex items-center gap-2 mb-4">
         <Lightbulb className="w-5 h-5 text-amber-400" />
-        <h3 className="text-lg font-semibold text-white">Data Insights</h3>
+        <h3 className="text-lg font-semibold text-ink">Data Insights</h3>
       </div>
 
       <div className="space-y-3">
@@ -111,7 +111,7 @@ export function DataInsightsCard({ data }: DataInsightsCardProps) {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.55 + i * 0.05 }}
               className={`
-                flex items-center gap-3 p-3 rounded-xl border
+                flex items-center gap-3 p-3 rounded-vault border
                 ${typeColors[insight.type]}
               `}
             >
@@ -123,14 +123,14 @@ export function DataInsightsCard({ data }: DataInsightsCardProps) {
       </div>
 
       {/* Quick stats at bottom */}
-      <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 gap-4">
+      <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4">
         <div className="text-center">
-          <div className="text-xl font-bold text-white">{data.totalMemories}</div>
-          <div className="text-xs text-slate-500">Total Memories</div>
+          <div className="text-xl font-bold text-ink">{data.totalMemories}</div>
+          <div className="text-xs text-ink-muted">Total Memories</div>
         </div>
         <div className="text-center">
-          <div className="text-xl font-bold text-white">{data.archivedCount}</div>
-          <div className="text-xs text-slate-500">Archived</div>
+          <div className="text-xl font-bold text-ink">{data.archivedCount}</div>
+          <div className="text-xs text-ink-muted">Archived</div>
         </div>
       </div>
     </motion.div>

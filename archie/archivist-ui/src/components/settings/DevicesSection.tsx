@@ -137,7 +137,7 @@ export function DevicesSection() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">Devices</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-ink-secondary mt-1">
           Review and manage devices that can access Archie.
         </p>
       </div>
@@ -146,16 +146,16 @@ export function DevicesSection() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-br from-purple-900/30 to-slate-900/60 border border-purple-500/30 rounded-2xl p-6"
+        className="bg-gradient-to-br from-purple-900/30 to-surface border border-archie-purple/30 rounded-vault p-6"
       >
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-purple-500/20">
-              <Link2 className="w-6 h-6 text-purple-400" />
+            <div className="p-3 rounded-vault bg-archie-purple/20">
+              <Link2 className="w-6 h-6 text-archie-purple" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-white">Link Percy</h3>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-ink-secondary">
                 Connect your main assistant so it can use Archie for long-term memory and storage.
               </p>
             </div>
@@ -163,22 +163,22 @@ export function DevicesSection() {
         </div>
 
         {/* Connection Status */}
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-slate-800/40 mb-4">
+        <div className="flex items-center gap-3 p-4 rounded-vault bg-surface mb-4">
           <div className="flex items-center gap-2">
             {percyDevice ? (
               <>
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-sm font-medium text-emerald-400">Connected</span>
+                <span className="text-sm font-medium text-archie-success-glow">Connected</span>
               </>
             ) : (
               <>
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
-                <span className="text-sm font-medium text-slate-400">Not connected</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-ink-muted" />
+                <span className="text-sm font-medium text-ink-secondary">Not connected</span>
               </>
             )}
           </div>
           {percyDevice && (
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-ink-muted">
               to {percyDevice.device_name}
             </span>
           )}
@@ -190,7 +190,7 @@ export function DevicesSection() {
             <motion.button
               onClick={handleStartPairing}
               disabled={isStartingPairing}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-vault bg-archie-purple hover:bg-archie-purple text-white font-medium transition-colors disabled:opacity-50"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
             >
@@ -205,7 +205,7 @@ export function DevicesSection() {
             {/* Manual Setup Toggle */}
             <button
               onClick={() => setShowManualSetup(!showManualSetup)}
-              className="w-full flex items-center justify-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
+              className="w-full flex items-center justify-center gap-2 text-sm text-ink-secondary hover:text-ink transition-colors"
             >
               {showManualSetup ? (
                 <ChevronDown className="w-4 h-4" />
@@ -222,7 +222,7 @@ export function DevicesSection() {
           <div className="flex gap-3">
             <motion.button
               onClick={() => handleRevokeDevice(percyDevice.device_id)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-rose-400 text-sm font-medium hover:bg-rose-500/10 hover:border-rose-500/30 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-archie-error-glow text-sm font-medium hover:bg-archie-error-glow/10 hover:border-archie-error-glow/30 transition-colors"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -231,7 +231,7 @@ export function DevicesSection() {
             </motion.button>
             <motion.button
               onClick={loadDevices}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800/60 border border-slate-700/50 text-slate-300 text-sm font-medium hover:bg-slate-700/60 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-ink-secondary text-sm font-medium hover:bg-surface-elevated transition-colors"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -248,37 +248,37 @@ export function DevicesSection() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mt-4 pt-4 border-t border-slate-700/50"
+              className="mt-4 pt-4 border-t border-border"
             >
               <h4 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-purple-400" />
+                <Terminal className="w-4 h-4 text-archie-purple" />
                 Manual Setup
               </h4>
 
               <div className="space-y-4">
                 {/* Step 1: Archie URL */}
-                <div className="p-3 rounded-lg bg-slate-800/40">
-                  <span className="text-xs text-slate-500 block mb-1">Archie URL</span>
+                <div className="p-3 rounded-lg bg-surface">
+                  <span className="text-xs text-ink-muted block mb-1">Archie URL</span>
                   <code className="text-sm text-white font-mono">{archieUrl}</code>
                 </div>
 
                 {/* Step 2: Generate Token */}
-                <div className="p-3 rounded-lg bg-slate-800/40">
-                  <span className="text-xs text-slate-500 block mb-2">Device Token</span>
+                <div className="p-3 rounded-lg bg-surface">
+                  <span className="text-xs text-ink-muted block mb-2">Device Token</span>
                   {manualToken ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <code className="flex-1 text-xs text-emerald-400 font-mono bg-slate-900/60 p-2 rounded truncate">
+                        <code className="flex-1 text-xs text-archie-success-glow font-mono bg-surface p-2 rounded truncate">
                           {manualToken}
                         </code>
                         <motion.button
                           onClick={handleCopyToken}
-                          className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors"
+                          className="p-2 rounded-lg bg-surface-elevated hover:bg-surface-elevated text-ink-secondary transition-colors"
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                         >
                           {copiedToken ? (
-                            <CheckCircle className="w-4 h-4 text-emerald-400" />
+                            <CheckCircle className="w-4 h-4 text-archie-success-glow" />
                           ) : (
                             <Copy className="w-4 h-4" />
                           )}
@@ -292,7 +292,7 @@ export function DevicesSection() {
                     <motion.button
                       onClick={handleGenerateManualToken}
                       disabled={isGeneratingToken}
-                      className="text-sm text-purple-400 hover:text-purple-300 transition-colors disabled:opacity-50"
+                      className="text-sm text-archie-purple hover:text-archie-purple transition-colors disabled:opacity-50"
                       whileHover={{ scale: 1.02 }}
                     >
                       {isGeneratingToken ? (
@@ -308,9 +308,9 @@ export function DevicesSection() {
                 </div>
 
                 {/* Step 3: Config Example */}
-                <div className="p-3 rounded-lg bg-slate-800/40">
-                  <span className="text-xs text-slate-500 block mb-2">Percy config snippet</span>
-                  <pre className="text-xs text-slate-300 font-mono bg-slate-900/60 p-2 rounded overflow-x-auto">
+                <div className="p-3 rounded-lg bg-surface">
+                  <span className="text-xs text-ink-muted block mb-2">Percy config snippet</span>
+                  <pre className="text-xs text-ink-secondary font-mono bg-surface p-2 rounded overflow-x-auto">
 {`[archie]
 base_url = "${archieUrl}"
 device_token = "<paste your token here>"`}
@@ -327,27 +327,27 @@ device_token = "<paste your token here>"`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <Monitor className="w-4 h-4 text-purple-400" />
+          <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+            <Monitor className="w-4 h-4 text-archie-purple" />
             All Devices
           </h3>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-ink-secondary">
             {isLoading ? 'Loading...' : `${devices.length} device${devices.length !== 1 ? 's' : ''}`}
           </span>
         </div>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-6 h-6 text-purple-400 animate-spin" />
+            <Loader2 className="w-6 h-6 text-archie-purple animate-spin" />
           </div>
         ) : devices.length === 0 ? (
           <div className="text-center py-8">
-            <Monitor className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-400">No devices connected yet</p>
-            <p className="text-sm text-slate-500 mt-1">
+            <Monitor className="w-12 h-12 text-ink-muted mx-auto mb-3" />
+            <p className="text-ink-secondary">No devices connected yet</p>
+            <p className="text-sm text-ink-muted mt-1">
               Use Quick Pairing above to connect Percy
             </p>
           </div>
@@ -361,37 +361,37 @@ device_token = "<paste your token here>"`}
                   key={device.device_id}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
-                  className={`flex items-center justify-between p-4 rounded-xl transition-colors ${
+                  className={`flex items-center justify-between p-4 rounded-vault transition-colors ${
                     isPercy
-                      ? 'bg-purple-500/10 border border-purple-500/30'
-                      : 'bg-slate-800/40 border border-transparent'
+                      ? 'bg-archie-purple/10 border border-archie-purple/30'
+                      : 'bg-surface border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`p-2 rounded-lg ${isPercy ? 'bg-purple-500/20' : 'bg-slate-700/50'}`}>
-                      <Icon className={`w-5 h-5 ${isPercy ? 'text-purple-400' : 'text-slate-400'}`} />
+                    <div className={`p-2 rounded-lg ${isPercy ? 'bg-archie-purple/20' : 'bg-surface-elevated'}`}>
+                      <Icon className={`w-5 h-5 ${isPercy ? 'text-archie-purple' : 'text-ink-secondary'}`} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-white">{device.device_name}</span>
                         {isPercy && (
-                          <span className="px-1.5 py-0.5 rounded text-xs bg-purple-500/20 text-purple-400">
+                          <span className="px-1.5 py-0.5 rounded text-xs bg-archie-purple/20 text-archie-purple">
                             Assistant
                           </span>
                         )}
                         <span
                           className={`px-2 py-0.5 rounded-full text-xs ${
                             device.status === 'active'
-                              ? 'bg-emerald-500/20 text-emerald-400'
+                              ? 'bg-archie-success-glow/20 text-archie-success-glow'
                               : device.status === 'blocked'
-                              ? 'bg-rose-500/20 text-rose-400'
-                              : 'bg-slate-600/50 text-slate-400'
+                              ? 'bg-archie-error-glow/20 text-archie-error-glow'
+                              : 'bg-surface-elevated text-ink-secondary'
                           }`}
                         >
                           {device.status}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                      <div className="flex items-center gap-3 text-xs text-ink-muted mt-0.5">
                         {device.platform && <span>{device.platform}</span>}
                         {device.ip_address && (
                           <>
@@ -407,7 +407,7 @@ device_token = "<paste your token here>"`}
                   </div>
                   <div className="flex items-center gap-4">
                     {device.last_seen && (
-                      <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                      <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
                         <Clock className="w-3 h-3" />
                         {device.last_seen === 'Now'
                           ? 'Now'
@@ -416,7 +416,7 @@ device_token = "<paste your token here>"`}
                     )}
                     <button
                       onClick={() => handleRevokeDevice(device.device_id)}
-                      className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors"
+                      className="p-1.5 rounded-lg hover:bg-archie-error-glow/10 text-ink-secondary hover:text-archie-error-glow transition-colors"
                       title="Revoke access"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -434,21 +434,21 @@ device_token = "<paste your token here>"`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="bg-slate-900/60 border border-slate-800/60 rounded-2xl p-6"
+        className="bg-surface border border-border rounded-vault p-6"
       >
-        <h3 className="text-sm font-semibold text-slate-100 mb-4 flex items-center gap-2">
-          <Shield className="w-4 h-4 text-purple-400" />
+        <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-archie-purple" />
           Device Permissions
         </h3>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="p-3 rounded-lg bg-slate-800/40">
-            <span className="text-xs text-slate-500 block mb-1">Assistant Devices</span>
-            <p className="text-sm text-slate-300">Full memory & storage access</p>
+          <div className="p-3 rounded-lg bg-surface">
+            <span className="text-xs text-ink-muted block mb-1">Assistant Devices</span>
+            <p className="text-sm text-ink-secondary">Full memory & storage access</p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-800/40">
-            <span className="text-xs text-slate-500 block mb-1">Client Devices</span>
-            <p className="text-sm text-slate-300">Read-only access</p>
+          <div className="p-3 rounded-lg bg-surface">
+            <span className="text-xs text-ink-muted block mb-1">Client Devices</span>
+            <p className="text-sm text-ink-secondary">Read-only access</p>
           </div>
         </div>
       </motion.div>

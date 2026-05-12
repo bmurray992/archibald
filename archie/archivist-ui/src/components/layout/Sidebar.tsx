@@ -16,7 +16,7 @@ export default function Sidebar({ section, onSectionChange }: Props) {
   return (
     <aside className="flex w-60 flex-col border-r border-slate-200 bg-white/90 backdrop-blur">
       <div className="px-4 py-4">
-        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Navigate</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Navigate</div>
         <nav className="mt-2 space-y-1">
           {NAV_ITEMS.map((item) => (
             <button
@@ -25,7 +25,7 @@ export default function Sidebar({ section, onSectionChange }: Props) {
               className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
                 section === item.id
                   ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
-                  : 'text-slate-700 hover:bg-slate-50'
+                  : 'text-ink-muted hover:bg-slate-50'
               }`}
             >
               <span>{item.icon}</span>

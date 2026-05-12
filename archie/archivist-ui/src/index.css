@@ -1,11 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ============================================
+   ARCHIE DESIGN TOKENS — Light (default)
+   Source of truth: archie-logo/BRAND.md §3
+   ============================================ */
+:root,
+.light {
   color-scheme: light;
+
+  /* Surfaces */
+  --archie-bg: #F8F9FB;
+  --archie-surface: #F1EFF8;
+  --archie-surface-elevated: #E9E5F2;
+  --archie-soft: #EDEBF5;
+
+  /* Text */
+  --archie-text: #1C1C1E;
+  --archie-text-secondary: rgba(28, 28, 30, 0.65);
+  --archie-text-muted: rgba(28, 28, 30, 0.42);
+
+  /* Borders */
+  --archie-border: #D2D3D9;
+  --archie-border-subtle: rgba(210, 211, 217, 0.5);
+
+  /* Glows / shadows (almost none in rest state) */
+  --archie-glow-orange: 0 0 12px rgba(245, 121, 59, 0.20);
+}
+
+/* ============================================
+   ARCHIE DESIGN TOKENS — Dark variant
+   Source of truth: archie-logo/BRAND.md §3 "Dark variant"
+   ============================================ */
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --archie-bg: #0B0E16;
+  --archie-surface: #161B26;
+  --archie-surface-elevated: #1F2533;
+  --archie-soft: rgba(91, 62, 157, 0.12);
+
+  /* Text */
+  --archie-text: rgba(255, 255, 255, 0.92);
+  --archie-text-secondary: rgba(255, 255, 255, 0.65);
+  --archie-text-muted: rgba(255, 255, 255, 0.40);
+
+  /* Borders */
+  --archie-border: rgba(255, 255, 255, 0.08);
+  --archie-border-subtle: rgba(255, 255, 255, 0.04);
+
+  /* Glow softened on dark */
+  --archie-glow-orange: 0 0 10px rgba(245, 121, 59, 0.18);
+}
+
+/* ============================================
+   Base body styles
+   ============================================ */
+html {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--archie-bg);
+  color: var(--archie-text);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  transition: background-color 0.3s cubic-bezier(.4, 0, .2, 1),
+              color 0.3s cubic-bezier(.4, 0, .2, 1);
 }

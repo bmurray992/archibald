@@ -1,12 +1,28 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Archie - Memory Archivist</title>
+    <script>
+      // Apply persisted theme synchronously to avoid flash on first paint.
+      (function () {
+        try {
+          var stored = localStorage.getItem('archie-theme');
+          var mode = stored === 'dark' || stored === 'light' || stored === 'system'
+            ? stored
+            : 'light';
+          var resolved = mode === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+          document.documentElement.classList.remove('light', 'dark');
+          document.documentElement.classList.add(resolved);
+        } catch (e) { /* localStorage may be unavailable; default class stays */ }
+      })();
+    </script>
   </head>
-  <body class="bg-slate-900 text-white antialiased">
+  <body class="font-body antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

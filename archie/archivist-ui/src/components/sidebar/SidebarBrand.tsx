@@ -35,7 +35,7 @@ function ArchieLogo({ className = '' }: { className?: string }) {
 
 export function SidebarBrand({ collapsed, onToggle }: SidebarBrandProps) {
   return (
-    <div className="flex items-center justify-between p-4 border-b border-slate-800/60">
+    <div className="flex items-center justify-between p-4 border-b border-white/10">
       {/* Logo and brand - hidden when collapsed */}
       <motion.div
         initial={false}
@@ -46,24 +46,26 @@ export function SidebarBrand({ collapsed, onToggle }: SidebarBrandProps) {
         transition={{ duration: 0.2 }}
         className="flex items-center gap-3 overflow-hidden"
       >
-        {/* Archie Logo */}
+        {/* Archie brand mark (white-bowl variant for purple sidebar) */}
         <div className="relative flex-shrink-0">
-          <ArchieLogo className="w-10 h-10 text-orange-400" />
-          {/* Subtle glow effect */}
-          <div className="absolute inset-0 bg-orange-500/25 blur-xl rounded-full -z-10" />
+          <ArchieLogo className="w-10 h-10" />
+          {/* Subtle orange spark glow */}
+          <div className="absolute inset-0 bg-archie-orange/25 blur-xl rounded-full -z-10" />
         </div>
 
-        {/* Brand text */}
-        <div className="whitespace-nowrap">
-          <h1 className="text-lg font-semibold text-white">Archie</h1>
-          <p className="text-xs text-slate-400">Memory Archivist</p>
+        {/* Brand wordmark — Space Grotesk semibold, uppercase, tracked */}
+        <div className="whitespace-nowrap font-header">
+          <h1 className="text-lg font-semibold text-white uppercase tracking-[0.05em]">
+            Archie
+          </h1>
+          <p className="text-xs text-white/65">Memory Archivist</p>
         </div>
       </motion.div>
 
       {/* Collapse toggle button */}
       <motion.button
         onClick={onToggle}
-        className="p-1.5 rounded-lg hover:bg-slate-800/60 transition-colors text-slate-400 hover:text-white"
+        className="p-1.5 rounded-vault hover:bg-white/10 transition-colors text-white/65 hover:text-white"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

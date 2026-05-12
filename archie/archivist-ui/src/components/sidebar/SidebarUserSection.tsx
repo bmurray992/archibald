@@ -64,11 +64,11 @@ export function SidebarUserSection({
   ).slice(0, 2);
 
   return (
-    <div ref={menuRef} className="relative border-t border-slate-800/60 p-2.5">
+    <div ref={menuRef} className="relative border-t border-white/10 p-2.5">
       {/* User button */}
       <button
         onClick={() => setMenuOpen(!menuOpen)}
-        className={`w-full flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/60 transition-colors ${
+        className={`w-full flex items-center gap-2 p-2 rounded-vault hover:bg-white/10 transition-colors ${
           collapsed ? 'justify-center' : ''
         }`}
       >
@@ -86,7 +86,7 @@ export function SidebarUserSection({
             </div>
           )}
           {/* Online indicator */}
-          <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-slate-950" />
+          <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-archie-purple" />
         </div>
 
         {/* User info - hidden when collapsed */}
@@ -101,13 +101,13 @@ export function SidebarUserSection({
         >
           {loading ? (
             <div className="space-y-1">
-              <div className="h-4 w-24 bg-slate-700/60 rounded animate-pulse" />
-              <div className="h-3 w-16 bg-slate-700/50 rounded animate-pulse" />
+              <div className="h-4 w-24 bg-white/15 rounded animate-pulse" />
+              <div className="h-3 w-16 bg-white/10 rounded animate-pulse" />
             </div>
           ) : (
             <>
               <p className="text-sm font-medium text-white truncate">{user.name}</p>
-              <p className="text-[11px] text-slate-400 truncate">{user.role || ''}</p>
+              <p className="text-[11px] text-white/60 truncate">{user.role || ''}</p>
             </>
           )}
         </motion.div>
@@ -115,7 +115,7 @@ export function SidebarUserSection({
         {/* Chevron - hidden when collapsed */}
         {!collapsed && (
           <ChevronUp
-            className={`w-4 h-4 text-slate-400 transition-transform ${
+            className={`w-4 h-4 text-white/60 transition-transform ${
               menuOpen ? '' : 'rotate-180'
             }`}
           />
@@ -132,25 +132,25 @@ export function SidebarUserSection({
             transition={{ duration: 0.15 }}
             className={`absolute bottom-full mb-2 ${
               collapsed ? 'left-full ml-2' : 'left-3 right-3'
-            } bg-slate-900 rounded-lg border border-slate-700 shadow-xl overflow-hidden z-50`}
+            } bg-surface rounded-vault border border-border shadow-glow-orange overflow-hidden z-50`}
           >
             <div className="py-1">
               <button
                 onClick={() => setShowDevices((v) => !v)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink-secondary hover:bg-surface-elevated hover:text-ink transition-colors"
               >
                 <User className="w-4 h-4" />
                 Approved Devices
               </button>
               {showDevices && (
-                <div className="px-4 pb-2 text-xs text-slate-400 space-y-1">
+                <div className="px-4 pb-2 text-xs text-ink-secondary space-y-1">
                   {devices.length === 0 ? (
-                    <div className="text-slate-500">No devices found.</div>
+                    <div className="text-ink-muted">No devices found.</div>
                   ) : (
                     devices.map((d) => (
                       <div key={d.id} className="flex items-center justify-between">
                         <span>{d.name}</span>
-                        <span className="text-slate-500">
+                        <span className="text-ink-muted">
                           {typeof d.last_seen === 'number'
                             ? new Date(d.last_seen * 1000).toLocaleDateString()
                             : ''}
@@ -165,7 +165,7 @@ export function SidebarUserSection({
                   onOpenAccountSettings();
                   setMenuOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink-secondary hover:bg-surface-elevated hover:text-ink transition-colors"
               >
                 <Settings className="w-4 h-4" />
                 All Settings
@@ -175,7 +175,7 @@ export function SidebarUserSection({
                   onLogout();
                   setMenuOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-red-400 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink-secondary hover:bg-surface-elevated hover:text-archie-error-glow transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 Logout

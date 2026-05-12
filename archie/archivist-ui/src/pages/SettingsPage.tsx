@@ -69,7 +69,7 @@ export default function SettingsPage() {
   return (
     <div className="flex h-full">
       {/* Settings Sidebar */}
-      <div className="w-64 flex-shrink-0 bg-slate-900/40 p-4">
+      <div className="w-64 flex-shrink-0 bg-surface p-4">
         <h2 className="text-lg font-semibold text-white mb-6 px-3">Settings</h2>
         <nav className="space-y-1">
           {settingsNav.map((item) => {
@@ -79,15 +79,15 @@ export default function SettingsPage() {
               <motion.button
                 key={item.id}
                 onClick={() => setActiveSection(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all relative ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-vault text-sm font-medium transition-all relative ${
                   isActive
-                    ? 'text-white bg-purple-500/20'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                    ? 'text-white bg-archie-purple/20'
+                    : 'text-ink-secondary hover:text-ink hover:bg-surface'
                 }`}
                 whileHover={{ x: 2 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-purple-400' : ''}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'text-archie-purple' : ''}`} />
                 <span>{item.label}</span>
               </motion.button>
             );
