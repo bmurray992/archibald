@@ -19,13 +19,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         
         # Content Security Policy
+        # Cloudflare-specific origins are allowlisted so the app can be fronted
+        # by a Cloudflare Tunnel + Access: the Access auth handshake fetches
+        # https://<team>.cloudflareaccess.com, and Cloudflare auto-injects
+        # the Browser Insights beacon from static.cloudflareinsights.com.
         csp_policy = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "img-src 'self' data: blob:; "
             "font-src 'self' https://fonts.gstatic.com; "
-            "connect-src 'self'; "
+            "connect-src 'self' https://*.cloudflareaccess.com https://static.cloudflareinsights.com; "
             "frame-ancestors 'none'; "
             "base-uri 'self';"
         )
