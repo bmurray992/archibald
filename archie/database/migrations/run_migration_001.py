@@ -41,6 +41,9 @@ def run_migration():
         # ============================================
         print("\n📋 Step 1: Extending audit_log table...")
         audit_columns = [
+            # event_type is what audit_dispatcher.log_event() writes to;
+            # missing it causes login to 500 with "no such column: event_type".
+            ("event_type", "TEXT DEFAULT NULL"),
             ("user_id", "INTEGER DEFAULT NULL"),
             ("session_id", "TEXT DEFAULT NULL"),
             ("severity", "TEXT DEFAULT 'info'"),
