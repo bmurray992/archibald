@@ -16,6 +16,7 @@ import shutil
 import re
 
 from .storage_config import get_storage_config
+from .db_paths import get_files_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,7 @@ class ArchieFileManager:
     
     def __init__(self):
         self.storage_config = get_storage_config()
-        self.db_path = self.storage_config.get_path("indexes", "files.db")
+        self.db_path = get_files_db_path()
         self.init_database()
     
     def _validate_filename(self, filename: str) -> str:

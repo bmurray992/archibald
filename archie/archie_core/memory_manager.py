@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
+from archie_core.db_paths import get_legacy_db_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -17,13 +19,11 @@ class MemoryManager:
     """
     Archie's memory management system - the heart of long-term storage
     """
-    
+
     def __init__(self, db_path: str = None):
         if db_path is None:
-            # Use absolute path relative to this file
-            base_dir = Path(__file__).parent.parent
-            db_path = base_dir / "database" / "memory.db"
-        
+            db_path = get_legacy_db_path()
+
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_database()

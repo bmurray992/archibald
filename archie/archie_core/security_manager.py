@@ -12,6 +12,8 @@ from typing import Dict, Any, Optional, List
 from pathlib import Path
 from dataclasses import dataclass, field, asdict
 
+from archie_core.db_paths import get_legacy_db_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -146,8 +148,7 @@ class SecurityManager:
 
     def __init__(self, db_path: str = None):
         if db_path is None:
-            base_dir = Path(__file__).parent.parent
-            db_path = base_dir / "database" / "memory.db"
+            db_path = get_legacy_db_path()
 
         self.db_path = Path(db_path)
         self._ensure_tables()

@@ -12,6 +12,7 @@ import logging
 
 from .storage_config import get_storage_config
 from .memory_manager import MemoryManager
+from .db_paths import get_legacy_db_path, get_files_db_path
 
 
 class MemoryBackupSystem:
@@ -72,7 +73,7 @@ class MemoryBackupSystem:
         result = {"success": False, "file_count": 0, "size_bytes": 0}
         
         try:
-            memory_db_path = self.storage_config.project_root / "database" / "memory.db"
+            memory_db_path = get_legacy_db_path()
             if not memory_db_path.exists():
                 result["message"] = "Memory database not found"
                 return result
@@ -187,7 +188,7 @@ class MemoryBackupSystem:
         result = {"success": False, "file_count": 0, "size_bytes": 0}
         
         try:
-            file_db_path = self.storage_config.get_path("indexes", "files.db")
+            file_db_path = get_files_db_path()
             
             if not file_db_path.exists():
                 result["message"] = "File metadata database not found"
@@ -320,7 +321,7 @@ class MemoryBackupSystem:
                 return False
             
             # Restore to original location
-            memory_db_path = self.storage_config.project_root / "database" / "memory.db"
+            memory_db_path = get_legacy_db_path()
             memory_db_path.parent.mkdir(parents=True, exist_ok=True)
             
             shutil.copy2(backup_path, memory_db_path)
@@ -377,7 +378,7 @@ class MemoryBackupSystem:
                 return False
             
             # Restore to original location
-            file_db_path = self.storage_config.get_path("indexes", "files.db")
+            file_db_path = get_files_db_path()
             file_db_path.parent.mkdir(parents=True, exist_ok=True)
             
             shutil.copy2(backup_path, file_db_path)

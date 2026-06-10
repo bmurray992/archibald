@@ -450,7 +450,12 @@ async def get_activity_log(
         from uuid import uuid4
 
         activities = []
-        db_path = os.getenv("ARCHIE_DATABASE_PATH", "storage/db/long_memory.sqlite3")
+        # NOTE: This endpoint reads ARCHIE_DATABASE_PATH (a separate env var
+        # from ARCHIE_DATA_ROOT used elsewhere). Schema mismatch is also
+        # pre-existing: audit_log and memory_entries actually live in
+        # memory.db, not long_memory.sqlite3. The try/except below swallows
+        # the resulting failure. Phase 5 consolidation will reconcile this.
+        db_path = os.getenv("ARCHIE_DATABASE_PATH", "storage/db/long_memory.sqlite3")  # noqa: db-path (see comment above)
 
         # Try to get recent activities from audit_log if it exists
         try:

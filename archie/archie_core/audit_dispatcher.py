@@ -11,6 +11,7 @@ from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field, asdict
 
 from archie_core.geoip_service import get_geoip_service, GeoLocation
+from archie_core.db_paths import get_legacy_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class AuditDispatcher:
             db_path: Path to database. If None, uses default location.
         """
         if db_path is None:
-            db_path = Path(__file__).parent.parent / "database" / "memory.db"
+            db_path = get_legacy_db_path()
 
         self.db_path = Path(db_path)
         self.geoip = get_geoip_service()

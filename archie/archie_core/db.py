@@ -2,7 +2,6 @@
 ArchieOS Database Module - SQLite with unified entities schema
 """
 import sqlite3
-import os
 import time
 import json
 import logging
@@ -10,6 +9,8 @@ from pathlib import Path
 from typing import Optional, Dict, Any, List, Tuple
 from contextlib import contextmanager
 from datetime import datetime
+
+from archie_core.db_paths import get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -42,17 +43,18 @@ class Database:
     """Database connection and operations manager"""
     
     def __init__(self, data_root: Optional[str] = None):
-        if data_root is None:
-            data_root = os.getenv("ARCHIE_DATA_ROOT", "./storage")
-        
-        self.data_root = Path(data_root)
-        self.db_path = self.get_db_path()
+        # Single code path: accessor handles both env-default and explicit
+        # override. data_root is preserved on the instance because
+        # _ensure_directories uses it for sibling dirs (media_vault,
+        # thumbnails, indexes, snapshots).
+        self.db_path = get_state_db_path(data_root)
+        self.data_root = self.db_path.parent.parent
         self._ensure_directories()
         self._connection = None
-        
+
     def get_db_path(self) -> Path:
         """Get the database file path"""
-        return self.data_root / "db" / "long_memory.sqlite3"
+        return get_state_db_path(self.data_root)
     
     def _ensure_directories(self):
         """Ensure required directories exist"""
@@ -894,9 +896,7 @@ class Database:
 
 def get_db_path(root: Optional[str] = None) -> Path:
     """Get database path"""
-    if root is None:
-        root = os.getenv("ARCHIE_DATA_ROOT", "./storage")
-    return Path(root) / "db" / "long_memory.sqlite3"
+    return get_state_db_path(root)
 
 
 def migrate(db_path: Optional[str] = None):

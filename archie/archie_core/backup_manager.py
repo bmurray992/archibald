@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 import logging
 
+from archie_core.db_paths import get_legacy_db_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -25,9 +27,9 @@ class BackupManager:
                  backup_path: str = None):
         # Set paths
         base_dir = Path(__file__).parent.parent
-        
+
         if memory_db_path is None:
-            memory_db_path = base_dir / "database" / "memory.db"
+            memory_db_path = get_legacy_db_path()
         if storage_path is None:
             storage_path = base_dir / "storage"
         if backup_path is None:
@@ -144,7 +146,7 @@ class BackupManager:
             with tarfile.open(archive_path, "w:gz") as tar:
                 # Backup memory database
                 if self.memory_db_path.exists():
-                    tar.add(self.memory_db_path, arcname="memory.db")
+                    tar.add(self.memory_db_path, arcname="memory.db")  # noqa: db-path (tarball arcname, not a path to live DB)
                 
                 # Backup all plugin folders
                 plugins_dir = self.storage_path / "plugins"
@@ -379,7 +381,7 @@ class BackupManager:
         restored_items = []
         
         # Restore memory database
-        temp_db = temp_dir / "memory.db"
+        temp_db = temp_dir / "memory.db"  # noqa: db-path (extracted tarball member, not a live DB)
         if temp_db.exists():
             if self.memory_db_path.exists():
                 shutil.copy2(self.memory_db_path, self.memory_db_path.with_suffix('.db.pre_restore'))
