@@ -29,27 +29,21 @@ class MemoryManager:
         self._init_database()
     
     def _init_database(self):
-        """Initialize the database with schema and run migrations"""
-        schema_path = Path(__file__).parent.parent / "database" / "schema.sql"
-        
+        """Set connection pragmas; schema is owned by the state migrator.
+
+        Pre-consolidation this method also ran `database/schema.sql` and the
+        legacy ``get_migrator()`` (AddForeignKeyConstraints +
+        AddSecurityAuditIndexes). Both are obsolete post-Phase-5:
+        ``001_initial_consolidation_state.sql`` authors every table this
+        manager touches, and the lifespan's ``get_state_migrator()`` is the
+        single owner of state.db schema evolution. Running the old migrator
+        here rebuilt memory_entries, silently dropping the FTS5 sync
+        triggers the 001 migration installs.
+        """
         with sqlite3.connect(self.db_path) as conn:
-            # Enable foreign keys and JSON support
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA journal_mode = WAL")
-            
-            if schema_path.exists():
-                with open(schema_path, 'r') as f:
-                    conn.executescript(f.read())
-        
-        # Run database migrations
-        try:
-            from archie_core.database_migrator import get_migrator
-            migrator = get_migrator(str(self.db_path))
-            migrator.migrate()
-        except Exception as e:
-            logger.error(f"Database migration failed: {e}")
-            # Don't fail startup for migration errors in development
-            
+
         logger.info("🗃️ Archie: Database initialized and ready for archiving!")
     
     def _validate_content(self, content: str) -> str:

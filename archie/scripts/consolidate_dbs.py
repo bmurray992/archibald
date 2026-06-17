@@ -736,6 +736,16 @@ def cmd_cutover(args: argparse.Namespace) -> int:
     state_preserved = state_dir / "long_memory.sqlite3.pre-consolidation"
     legacy_preserved = legacy_live.with_suffix(legacy_live.suffix + ".pre-consolidation")
 
+    # If a previous boot mistakenly created empty state.db/events.db (e.g.
+    # because db_paths.py was flipped before this script ever ran), delete
+    # them plus any orphaned WAL/SHM sidecars so the new files take their
+    # spot cleanly with no stale write-ahead state.
+    for stale in (final_state_path, final_events_path):
+        for ext in ("", "-wal", "-shm"):
+            p = Path(str(stale) + ext)
+            if p.exists():
+                p.unlink()
+
     # Move new files into place first; rename old files only after.
     shutil.move(str(new_state), final_state_path)
     shutil.move(str(new_events), final_events_path)
@@ -806,6 +816,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_cut = sub.add_parser("cutover", help="Real run. Requires --confirm and stopped service.")
     p_cut.add_argument("--confirm", action="store_true",
                        help="Required acknowledgement that this is the real run.")
+    p_cut.add_argument("--out", type=str, default=None,
+                       help="Workspace dir (default: /tmp/archie-cutover-<UTC>).")
     p_cut.set_defaults(func=cmd_cutover)
 
     args = parser.parse_args(argv)
