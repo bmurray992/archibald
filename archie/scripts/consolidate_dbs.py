@@ -296,24 +296,343 @@ def cmd_discover(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# dry-run  (skeleton — full impl deferred until discover output is in hand)
+# Shared build-and-populate logic for dry-run and cutover.
+#
+# The allocation map mirrors the one in 001_initial_consolidation_*.sql.
+# These lists are the *behavioural* contract — if they drift from the SQL,
+# the row-copy step will silently miss tables. Keep them in sync.
 # ---------------------------------------------------------------------------
+
+_STATE_TARGETS_FROM_STATE_SRC = (
+    "entities", "links", "files", "jobs", "settings",
+    "council_members", "council_meetings",
+)
+
+_STATE_TARGETS_FROM_LEGACY_SRC = (
+    "memory_entries", "interactions", "patterns", "insights",
+    "assistant_tokens", "users", "user_settings",
+    "pairing_sessions", "api_keys", "integrations",
+    "sessions", "security_rules", "lockdown_config", "blocked_ips",
+)
+
+_EVENTS_TARGETS_FROM_LEGACY_SRC = (
+    "audit_log", "pruning_history", "security_notifications",
+)
+
+# devices is special-cased: union of state.db and legacy.db schemas.
+# Column lists are exactly what each source DB carries — generated from
+# discover output 2026-06-17, fail-loud here if either source schema
+# changes (the explicit list won't match).
+_DEVICES_COLS_FROM_STATE_SRC = (
+    "id", "name", "public_key", "capabilities", "last_seen",
+    "device_type", "os_version", "app_version", "ip_address", "council_member",
+    "permissions", "created_at", "last_seen_at", "is_active", "metadata",
+    "public_key_pem",
+)
+_DEVICES_COLS_FROM_LEGACY_SRC = (
+    "id", "name", "public_key_pem", "permissions", "created_at",
+    "last_seen_at", "is_active", "metadata",
+    "device_type", "ip_address", "platform", "trust_level",
+    "fingerprint", "failed_auth_attempts", "last_failed_auth",
+    "last_known_ip", "last_known_geo",
+)
+
+_MIGRATIONS_DIR = PROJECT_ROOT / "archie_core" / "migrations"
+
+
+def _row_count(conn: sqlite3.Connection, table: str, schema: str = "main") -> int:
+    return conn.execute(f'SELECT COUNT(*) FROM {schema}."{table}"').fetchone()[0]
+
+
+def _table_exists(conn: sqlite3.Connection, table: str, schema: str = "main") -> bool:
+    row = conn.execute(
+        f"SELECT 1 FROM {schema}.sqlite_master WHERE type='table' AND name=?",
+        (table,),
+    ).fetchone()
+    return row is not None
+
+
+def _copy_all_cols(conn: sqlite3.Connection, src_alias: str, table: str) -> int:
+    """INSERT INTO main.<table> SELECT * FROM <src_alias>.<table>.
+
+    Verbatim DDL copy means source and destination column orders match for
+    the standard tables; SELECT * is therefore safe and the simplest copy.
+    Returns the number of rows actually inserted.
+    """
+    pre = _row_count(conn, table)
+    if not _table_exists(conn, table, schema=src_alias):
+        return 0  # source DB doesn't have this table (legacy or partial DBs)
+    conn.execute(f'INSERT INTO main."{table}" SELECT * FROM {src_alias}."{table}"')
+    return _row_count(conn, table) - pre
+
+
+def _copy_devices_merged(
+    conn: sqlite3.Connection, state_alias: str, legacy_alias: str,
+) -> Dict[str, int]:
+    """Copy devices from both sources into the union-schema destination.
+
+    state.db rows go first so its existing data (council_member etc.) is
+    preserved. legacy.db rows then INSERT OR IGNORE on id collision — there
+    is no overlap in practice (state has 1 row, legacy has 0), but the OR
+    IGNORE guards against future runs where both sources have rows for the
+    same device.
+    """
+    out = {"from_state": 0, "from_legacy": 0}
+    if _table_exists(conn, "devices", schema=state_alias):
+        cols = ", ".join(f'"{c}"' for c in _DEVICES_COLS_FROM_STATE_SRC)
+        pre = _row_count(conn, "devices")
+        conn.execute(
+            f'INSERT OR IGNORE INTO main.devices ({cols}) '
+            f'SELECT {cols} FROM {state_alias}.devices'
+        )
+        out["from_state"] = _row_count(conn, "devices") - pre
+    if _table_exists(conn, "devices", schema=legacy_alias):
+        cols = ", ".join(f'"{c}"' for c in _DEVICES_COLS_FROM_LEGACY_SRC)
+        pre = _row_count(conn, "devices")
+        conn.execute(
+            f'INSERT OR IGNORE INTO main.devices ({cols}) '
+            f'SELECT {cols} FROM {legacy_alias}.devices'
+        )
+        out["from_legacy"] = _row_count(conn, "devices") - pre
+    return out
+
+
+def _build_state_db(
+    dst: Path, state_src: Path, legacy_src: Path,
+) -> Dict[str, Any]:
+    """Apply state migration to a fresh dst file, then copy rows from sources.
+
+    Triggers in the destination (memory_fts_insert, entities_ai/au/ad) fire
+    on each INSERT and populate FTS as content arrives. The explicit
+    `INSERT INTO fts_x(fts_x) VALUES('rebuild')` after copy is belt-and-
+    suspenders — it's a no-op if triggers already did the work, and a safety
+    net if any didn't fire.
+    """
+    if dst.exists():
+        dst.unlink()
+    sql = (_MIGRATIONS_DIR / "state" / "001_initial_consolidation.sql").read_text()
+    with sqlite3.connect(dst) as conn:
+        conn.executescript(sql)
+
+    per_table: Dict[str, int] = {}
+    with sqlite3.connect(dst) as conn:
+        conn.execute("ATTACH DATABASE ? AS state_src", (str(state_src),))
+        conn.execute("ATTACH DATABASE ? AS legacy_src", (str(legacy_src),))
+        try:
+            for t in _STATE_TARGETS_FROM_STATE_SRC:
+                per_table[t] = _copy_all_cols(conn, "state_src", t)
+            for t in _STATE_TARGETS_FROM_LEGACY_SRC:
+                per_table[t] = _copy_all_cols(conn, "legacy_src", t)
+            devices_breakdown = _copy_devices_merged(conn, "state_src", "legacy_src")
+            per_table["devices"] = sum(devices_breakdown.values())
+
+            # FTS5 rebuild safety net.
+            # - memory_fts is content-linked (content='memory_entries'); rebuild
+            #   is valid and idempotent.
+            # - fts_entities is contentless (content=''); SQLite rejects
+            #   'rebuild' there. Its triggers populate the index inline during
+            #   INSERT (see entities_ai/au/ad in the 001 migration), which is
+            #   the only mechanism by which contentless FTS5 ever gets data.
+            conn.execute("INSERT INTO memory_fts(memory_fts) VALUES('rebuild')")
+            conn.commit()
+        finally:
+            conn.execute("DETACH DATABASE state_src")
+            conn.execute("DETACH DATABASE legacy_src")
+
+    return {"per_table": per_table, "devices_breakdown": devices_breakdown}
+
+
+def _build_events_db(dst: Path, legacy_src: Path) -> Dict[str, int]:
+    if dst.exists():
+        dst.unlink()
+    sql = (_MIGRATIONS_DIR / "events" / "001_initial_consolidation.sql").read_text()
+    with sqlite3.connect(dst) as conn:
+        conn.executescript(sql)
+
+    per_table: Dict[str, int] = {}
+    with sqlite3.connect(dst) as conn:
+        conn.execute("ATTACH DATABASE ? AS legacy_src", (str(legacy_src),))
+        try:
+            for t in _EVENTS_TARGETS_FROM_LEGACY_SRC:
+                per_table[t] = _copy_all_cols(conn, "legacy_src", t)
+            conn.commit()
+        finally:
+            conn.execute("DETACH DATABASE legacy_src")
+    return per_table
+
+
+def _reconcile(
+    state_src: Path, legacy_src: Path,
+    new_state: Path, new_events: Path,
+) -> Dict[str, Any]:
+    """Compare expected vs actual row counts. Empty `mismatches` = pass."""
+    mismatches: List[Dict[str, Any]] = []
+    state_per_table: Dict[str, int] = {}
+    events_per_table: Dict[str, int] = {}
+
+    with sqlite3.connect(state_src) as src_state, \
+         sqlite3.connect(legacy_src) as src_legacy, \
+         sqlite3.connect(new_state) as dst_state, \
+         sqlite3.connect(new_events) as dst_events:
+
+        for t in _STATE_TARGETS_FROM_STATE_SRC:
+            expected = _row_count(src_state, t) if _table_exists(src_state, t) else 0
+            actual = _row_count(dst_state, t)
+            state_per_table[t] = actual
+            if expected != actual:
+                mismatches.append({"db": "state.db", "table": t,
+                                   "expected": expected, "actual": actual})
+
+        for t in _STATE_TARGETS_FROM_LEGACY_SRC:
+            expected = _row_count(src_legacy, t) if _table_exists(src_legacy, t) else 0
+            actual = _row_count(dst_state, t)
+            state_per_table[t] = actual
+            if expected != actual:
+                mismatches.append({"db": "state.db", "table": t,
+                                   "expected": expected, "actual": actual})
+
+        # devices: expected = sum across sources (INSERT OR IGNORE handles
+        # any ID collision; mismatch surfaces if both have the same id)
+        exp_devices = (
+            (_row_count(src_state, "devices") if _table_exists(src_state, "devices") else 0)
+            + (_row_count(src_legacy, "devices") if _table_exists(src_legacy, "devices") else 0)
+        )
+        act_devices = _row_count(dst_state, "devices")
+        state_per_table["devices"] = act_devices
+        if exp_devices != act_devices:
+            mismatches.append({"db": "state.db", "table": "devices",
+                               "expected": exp_devices, "actual": act_devices,
+                               "note": "ID collision between sources — investigate"})
+
+        for t in _EVENTS_TARGETS_FROM_LEGACY_SRC:
+            expected = _row_count(src_legacy, t) if _table_exists(src_legacy, t) else 0
+            actual = _row_count(dst_events, t)
+            events_per_table[t] = actual
+            if expected != actual:
+                mismatches.append({"db": "events.db", "table": t,
+                                   "expected": expected, "actual": actual})
+
+    return {
+        "state_per_table": state_per_table,
+        "events_per_table": events_per_table,
+        "mismatches": mismatches,
+    }
+
+
+def _fts_smoke(new_state: Path) -> Dict[str, Any]:
+    """Confirm both FTS indexes return rows (or are correctly empty)."""
+    out: Dict[str, Any] = {}
+    with sqlite3.connect(new_state) as conn:
+        for fts in ("fts_entities", "memory_fts"):
+            try:
+                # Just verify the FTS table is queryable end-to-end.
+                count = conn.execute(f"SELECT COUNT(*) FROM {fts}").fetchone()[0]
+                out[fts] = {"queryable": True, "row_count": count}
+            except Exception as e:
+                out[fts] = {"queryable": False, "error": str(e)}
+    return out
+
+
+def _snapshot(live: Path, dest_dir: Path) -> Path:
+    """Copy a live SQLite file plus its -wal/-shm sidecars (if present)."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    target = dest_dir / live.name
+    shutil.copy2(live, target)
+    for ext in ("-wal", "-shm"):
+        sidecar = Path(str(live) + ext)
+        if sidecar.exists():
+            shutil.copy2(sidecar, Path(str(target) + ext))
+    return target
+
+
+# ---------------------------------------------------------------------------
+# dry-run
+# ---------------------------------------------------------------------------
+
+
+def _file_sha_safe(p: Path) -> Optional[str]:
+    return _file_sha256(p) if p.exists() else None
+
+
+def _dry_run_core(
+    out_dir: Path, state_live: Path, legacy_live: Path,
+) -> Dict[str, Any]:
+    """Snapshot live DBs to `out_dir/snapshot/`, build new DBs in
+    `out_dir/new/`, reconcile. Live DBs are never opened — only the
+    snapshots. Returns the full reconciliation report.
+    """
+    snap_dir = out_dir / "snapshot"
+    new_dir = out_dir / "new"
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    new_dir.mkdir(parents=True, exist_ok=True)
+
+    snap_state = _snapshot(state_live, snap_dir)
+    snap_legacy = _snapshot(legacy_live, snap_dir)
+
+    new_state = new_dir / "state.db"
+    new_events = new_dir / "events.db"
+
+    state_build = _build_state_db(new_state, snap_state, snap_legacy)
+    events_build = _build_events_db(new_events, snap_legacy)
+    recon = _reconcile(snap_state, snap_legacy, new_state, new_events)
+    fts = _fts_smoke(new_state)
+
+    return {
+        "dry_run_at": datetime.now(timezone.utc).isoformat(),
+        "snapshot": {
+            "state_src": str(snap_state),
+            "legacy_src": str(snap_legacy),
+            "state_src_sha256": _file_sha_safe(snap_state),
+            "legacy_src_sha256": _file_sha_safe(snap_legacy),
+        },
+        "new": {
+            "state_db": str(new_state),
+            "events_db": str(new_events),
+            "state_db_sha256": _file_sha_safe(new_state),
+            "events_db_sha256": _file_sha_safe(new_events),
+            "state_db_bytes": new_state.stat().st_size,
+            "events_db_bytes": new_events.stat().st_size,
+        },
+        "state_build": state_build,
+        "events_build": events_build,
+        "reconciliation": recon,
+        "fts_smoke": fts,
+    }
 
 
 def cmd_dry_run(args: argparse.Namespace) -> int:
-    print(
-        "[dry-run] Not yet implemented. Authoring waits on:\n"
-        "  1. discover output from the live Pi DBs (run on Pi)\n"
-        "  2. archie_core/migrations/state/001_initial_consolidation.sql\n"
-        "  3. archie_core/migrations/legacy → state/events table split\n"
-        "Until those exist, dry-run has nothing to validate.",
-        file=sys.stderr,
-    )
-    return 1
+    state_live = get_state_db_path()
+    legacy_live = get_legacy_db_path()
+    if not state_live.exists():
+        print(f"[dry-run] state DB missing: {state_live}", file=sys.stderr)
+        return 1
+    if not legacy_live.exists():
+        print(f"[dry-run] legacy DB missing: {legacy_live}", file=sys.stderr)
+        return 1
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    report = _dry_run_core(out_dir, state_live, legacy_live)
+
+    result_path = out_dir / "CONSOLIDATION_RESULT.json"
+    result_path.write_text(json.dumps(report, indent=2, default=str))
+
+    mm = report["reconciliation"]["mismatches"]
+    print(f"📂 Output:        {out_dir}")
+    print(f"📦 New state.db:  {report['new']['state_db_bytes']:,} bytes")
+    print(f"📦 New events.db: {report['new']['events_db_bytes']:,} bytes")
+    print(f"📝 Result JSON:   {result_path}")
+    if mm:
+        print(f"\n❌ {len(mm)} reconciliation mismatch(es):")
+        for m in mm:
+            print(f"   - {m['db']:>10s}.{m['table']:<28s} expected={m['expected']} actual={m['actual']}")
+        return 1
+    print("\n✅ Dry-run reconciliation passed.")
+    return 0
 
 
 # ---------------------------------------------------------------------------
-# cutover  (skeleton — same gating)
+# cutover
 # ---------------------------------------------------------------------------
 
 
@@ -321,8 +640,8 @@ def _service_is_active(name: str = "archie") -> bool:
     """True iff systemctl reports the service as 'active'.
 
     Returns False on any error (systemctl missing, not-root, not-systemd) —
-    that conservative default protects against a stale process holding the
-    DB during cutover.
+    conservative default protects against a stale process holding the DB
+    during cutover.
     """
     try:
         result = subprocess.run(
@@ -345,14 +664,86 @@ def cmd_cutover(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    print(
-        "[cutover] Not yet implemented. Requires:\n"
-        "  - Validated dry-run reconciliation passing on the Pi\n"
-        "  - 001_initial_consolidation_*.sql authored against discover output\n"
-        "Until those exist, cutover has nothing to execute.",
-        file=sys.stderr,
-    )
-    return 1
+
+    state_live = get_state_db_path()
+    legacy_live = get_legacy_db_path()
+    if not state_live.exists() or not legacy_live.exists():
+        print("[cutover] One or both source DBs are missing.", file=sys.stderr)
+        return 1
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    base = Path(args.out) if args.out else Path(f"/tmp/archie-cutover-{stamp}")
+    base.mkdir(parents=True, exist_ok=True)
+    print(f"[cutover] Workspace: {base}")
+
+    # Step 1: snapshot live DBs to the archive dir (separate from scratch
+    # build dir so the snapshots are not consumed by the build step).
+    archive_dir = base / f"pre-consolidation-{stamp}"
+    archive_dir.mkdir(parents=True)
+    _snapshot(state_live, archive_dir)
+    _snapshot(legacy_live, archive_dir)
+    print(f"[cutover] Snapshots written to {archive_dir}")
+
+    # Step 2: dry-run build against the snapshots. This populates
+    # base/new/state.db and base/new/events.db.
+    report = _dry_run_core(base, state_live, legacy_live)
+    mm = report["reconciliation"]["mismatches"]
+    if mm:
+        print(f"[cutover] ABORT — {len(mm)} reconciliation mismatches:", file=sys.stderr)
+        for m in mm:
+            print(f"  - {m['db']}.{m['table']} expected={m['expected']} actual={m['actual']}",
+                  file=sys.stderr)
+        return 1
+
+    # Step 3: atomic rename. Old files keep their original names plus
+    # `.pre-consolidation` suffix — never deleted. The new files take the
+    # spot the lifespan's Phase 5 db_paths.py update will look for.
+    new_state = base / "new" / "state.db"
+    new_events = base / "new" / "events.db"
+    state_dir = state_live.parent
+
+    final_state_path = state_dir / "state.db"
+    final_events_path = state_dir / "events.db"
+    state_preserved = state_dir / "long_memory.sqlite3.pre-consolidation"
+    legacy_preserved = legacy_live.with_suffix(legacy_live.suffix + ".pre-consolidation")
+
+    # Move new files into place first; rename old files only after.
+    shutil.move(str(new_state), final_state_path)
+    shutil.move(str(new_events), final_events_path)
+    state_live.rename(state_preserved)
+    # Also move WAL/SHM sidecars out of the way so the next process
+    # doesn't see them as belonging to the new state.db.
+    for ext in ("-wal", "-shm"):
+        sidecar = Path(str(state_live) + ext)
+        if sidecar.exists():
+            sidecar.rename(Path(str(state_preserved) + ext))
+    legacy_live.rename(legacy_preserved)
+    for ext in ("-wal", "-shm"):
+        sidecar = Path(str(legacy_live) + ext)
+        if sidecar.exists():
+            sidecar.rename(Path(str(legacy_preserved) + ext))
+
+    report["cutover"] = {
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "final_state_db": str(final_state_path),
+        "final_events_db": str(final_events_path),
+        "preserved_state_src": str(state_preserved),
+        "preserved_legacy_src": str(legacy_preserved),
+        "archive_dir": str(archive_dir),
+    }
+    result_path = base / "CONSOLIDATION_RESULT.json"
+    result_path.write_text(json.dumps(report, indent=2, default=str))
+
+    print()
+    print("✅ Cutover complete.")
+    print(f"   new state.db:   {final_state_path}")
+    print(f"   new events.db:  {final_events_path}")
+    print(f"   pre-cutover:    {state_preserved}, {legacy_preserved}")
+    print(f"   archive:        {archive_dir}")
+    print(f"   result report:  {result_path}")
+    print()
+    print("Next: pull Phase 5 commit (db_paths.py flip), then start archie.service.")
+    return 0
 
 
 # ---------------------------------------------------------------------------
