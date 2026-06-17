@@ -12,7 +12,7 @@ from typing import Dict, Any, Optional, List
 from pathlib import Path
 from dataclasses import dataclass, field, asdict
 
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_events_db_path, get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -146,43 +146,38 @@ class SecurityManager:
     Archie's security management system - handles Security Center operations
     """
 
-    def __init__(self, db_path: str = None):
-        if db_path is None:
-            db_path = get_legacy_db_path()
+    def __init__(
+        self,
+        state_db_path: Optional[str] = None,
+        events_db_path: Optional[str] = None,
+    ):
+        """Security Center DB access.
 
-        self.db_path = Path(db_path)
-        self._ensure_tables()
-
-    def _ensure_tables(self):
-        """Ensure security tables exist (run migration if needed)"""
-        migration_path = self.db_path.parent / "migrations" / "001_add_security_tables.sql"
-        if migration_path.exists():
-            try:
-                with sqlite3.connect(self.db_path) as conn:
-                    # Check if lockdown_config exists as a proxy for migration
-                    cursor = conn.execute(
-                        "SELECT name FROM sqlite_master WHERE type='table' AND name='lockdown_config'"
-                    )
-                    if cursor.fetchone() is None:
-                        # Run migration
-                        with open(migration_path, 'r') as f:
-                            migration_sql = f.read()
-                        conn.executescript(migration_sql)
-                        logger.info("Security tables migration completed")
-            except Exception as e:
-                logger.warning(f"Could not run security migration: {e}")
+        Queries span both consolidation stores: sessions, devices,
+        security_rules, lockdown_config, blocked_ips live in state.db;
+        audit_log lives in events.db. The connection opened by
+        ``_get_connection`` is state.db with events.db attached as the
+        alias ``events`` — audit_log queries are explicit (``events.audit_log``)
+        and every other table stays unqualified.
+        """
+        self.state_db_path = Path(state_db_path) if state_db_path is not None else get_state_db_path()
+        self.events_db_path = Path(events_db_path) if events_db_path is not None else get_events_db_path()
+        # Old ad-hoc _ensure_tables ran a one-off migration file when
+        # lockdown_config was missing; that's now handled by the per-DB
+        # schema_migrator (state/001_initial_consolidation.sql).
 
     def _get_connection(self) -> sqlite3.Connection:
-        """Get a database connection with row factory"""
-        conn = sqlite3.connect(self.db_path)
+        """state.db open, events.db attached as 'events'. Row factory + FK on."""
+        conn = sqlite3.connect(self.state_db_path)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("ATTACH DATABASE ? AS events", (str(self.events_db_path),))
         return conn
 
     def _has_security_columns(self, conn: sqlite3.Connection) -> bool:
-        """Check if audit_log has security columns from migration"""
+        """Check if audit_log has security columns (always True post-consolidation)."""
         try:
-            cursor = conn.execute("PRAGMA table_info(audit_log)")
+            cursor = conn.execute("PRAGMA events.table_info(audit_log)")
             columns = {row[1] for row in cursor.fetchall()}
             return 'suspicious' in columns and 'severity' in columns
         except Exception:
@@ -244,7 +239,7 @@ class SecurityManager:
                            created_at,
                            IFNULL(device_id, '') as device_id,
                            IFNULL(session_id, '') as session_id
-                    FROM audit_log
+                    FROM events.audit_log
                     WHERE action = 'login_success'
                     ORDER BY created_at DESC
                     LIMIT 1
@@ -253,7 +248,7 @@ class SecurityManager:
                 # Fallback query without security columns
                 row = conn.execute("""
                     SELECT id, ip_address, created_at
-                    FROM audit_log
+                    FROM events.audit_log
                     WHERE action = 'login_success'
                     ORDER BY created_at DESC
                     LIMIT 1
@@ -276,7 +271,7 @@ class SecurityManager:
         """Count events of a type within time window"""
         since = datetime.utcnow() - timedelta(hours=hours)
         row = conn.execute("""
-            SELECT COUNT(*) as count FROM audit_log
+            SELECT COUNT(*) as count FROM events.audit_log
             WHERE action = ? AND created_at >= ?
         """, (event_type, since.isoformat())).fetchone()
         return row["count"] if row else 0
@@ -288,7 +283,7 @@ class SecurityManager:
                 return 0  # No suspicious column yet
             since = datetime.utcnow() - timedelta(days=days)
             row = conn.execute("""
-                SELECT COUNT(*) as count FROM audit_log
+                SELECT COUNT(*) as count FROM events.audit_log
                 WHERE suspicious = 1 AND created_at >= ?
             """, (since.isoformat(),)).fetchone()
             return row["count"] if row else 0
@@ -404,7 +399,7 @@ class SecurityManager:
 
                 # Count total
                 count_row = conn.execute(
-                    f"SELECT COUNT(*) as count FROM audit_log WHERE {where_clause}",
+                    f"SELECT COUNT(*) as count FROM events.audit_log WHERE {where_clause}",
                     params
                 ).fetchone()
                 total = count_row["count"] if count_row else 0
@@ -419,7 +414,7 @@ class SecurityManager:
                                IFNULL(rules_triggered, '[]') as rules_triggered,
                                user_agent, user_id, session_id, device_id,
                                details, geo_country, geo_city
-                        FROM audit_log
+                        FROM events.audit_log
                         WHERE {where_clause}
                         ORDER BY created_at DESC
                         LIMIT ? OFFSET ?
@@ -431,7 +426,7 @@ class SecurityManager:
                                'info' as severity, 0 as suspicious, '[]' as rules_triggered,
                                NULL as user_agent, NULL as user_id, NULL as session_id,
                                NULL as device_id, details, NULL as geo_country, NULL as geo_city
-                        FROM audit_log
+                        FROM events.audit_log
                         WHERE {where_clause}
                         ORDER BY created_at DESC
                         LIMIT ? OFFSET ?
@@ -486,7 +481,7 @@ class SecurityManager:
         """Mark a suspicious event as reviewed (clear suspicious flag)"""
         with self._get_connection() as conn:
             cursor = conn.execute("""
-                UPDATE audit_log SET suspicious = 0 WHERE id = ?
+                UPDATE events.audit_log SET suspicious = 0 WHERE id = ?
             """, (event_id,))
             conn.commit()
             return cursor.rowcount > 0

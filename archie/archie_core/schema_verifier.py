@@ -73,7 +73,7 @@ def verify_schema(
     every missing table and missing column so an operator can read a single
     failure and know exactly what to fix.
 
-    The ``label`` argument tags log/error output (e.g. ``"state.db"``).
+    The ``label`` argument tags log/error output (e.g. ``"state-db"``).
     """
     db_path = Path(db_path)
     tag = f"[{label}] " if label else ""
@@ -135,8 +135,8 @@ def verify_all() -> None:
     stays light to import (tests can import it without pulling in the full
     declared schema).
     """
-    from archie_core.db_paths import get_legacy_db_path, get_state_db_path
-    from archie_core.schema_declared import LEGACY_SCHEMA, STATE_SCHEMA
+    from archie_core.db_paths import get_events_db_path, get_state_db_path
+    from archie_core.schema_declared import EVENTS_SCHEMA, STATE_SCHEMA
 
-    verify_schema(get_state_db_path(), STATE_SCHEMA, label="state.db")
-    verify_schema(get_legacy_db_path(), LEGACY_SCHEMA, label="memory.db")  # noqa: db-path (label only)
+    verify_schema(get_state_db_path(), STATE_SCHEMA, label="state.db")  # noqa: db-path (label only)
+    verify_schema(get_events_db_path(), EVENTS_SCHEMA, label="events.db")  # noqa: db-path (label only)

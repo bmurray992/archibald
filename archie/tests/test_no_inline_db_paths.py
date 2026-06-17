@@ -34,8 +34,14 @@ import pytest
 # fragments (".db") would generate too many false positives (env var names,
 # tarball arcnames, comments mentioning the concept).
 FORBIDDEN_LITERALS = (
+    # Pre-consolidation filenames — only survive in tarball arcnames (with
+    # `# noqa: db-path`) and the deleted-soon consolidation script.
     "memory.db",
     "long_memory.sqlite3",
+    # Post-consolidation active filenames — only valid in db_paths.py itself.
+    "state.db",
+    "events.db",
+    # Out-of-scope but in the same accessor module.
     "files.db",
 )
 
@@ -111,7 +117,7 @@ def test_no_inline_db_filenames_outside_db_paths() -> None:
             "",
             "Refactor each offending line to use one of:",
             "  - archie_core.db_paths.get_state_db_path()",
-            "  - archie_core.db_paths.get_legacy_db_path()",
+            "  - archie_core.db_paths.get_events_db_path()",
             "  - archie_core.db_paths.get_files_db_path()",
             "",
             "If the literal is not a path to a live DB (e.g. tarball arcname),",

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class MemoryManager:
 
     def __init__(self, db_path: str = None):
         if db_path is None:
-            db_path = get_legacy_db_path()
+            db_path = get_state_db_path()
 
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)

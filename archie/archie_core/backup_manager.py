@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 import logging
 
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_events_db_path, get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -21,21 +21,33 @@ class BackupManager:
     Manages automated backups of memory and plugin data for ArchieOS
     """
     
-    def __init__(self, 
-                 memory_db_path: str = None,
+    def __init__(self,
+                 state_db_path: str = None,
+                 events_db_path: str = None,
                  storage_path: str = None,
                  backup_path: str = None):
-        # Set paths
+        """Backup manager for the consolidated two-DB layout.
+
+        Backs up both state.db (memory_entries, devices, settings, …) and
+        events.db (audit_log, pruning_history, security_notifications).
+        Post-consolidation, the pre-cutover ``memory_db_path`` parameter is
+        gone; legacy backups under ``memory.db`` arcname can only be
+        restored manually from the .pre-consolidation files preserved by
+        the cutover script.
+        """
         base_dir = Path(__file__).parent.parent
 
-        if memory_db_path is None:
-            memory_db_path = get_legacy_db_path()
+        if state_db_path is None:
+            state_db_path = get_state_db_path()
+        if events_db_path is None:
+            events_db_path = get_events_db_path()
         if storage_path is None:
             storage_path = base_dir / "storage"
         if backup_path is None:
             backup_path = storage_path / "backups"
-        
-        self.memory_db_path = Path(memory_db_path)
+
+        self.state_db_path = Path(state_db_path)
+        self.events_db_path = Path(events_db_path)
         self.storage_path = Path(storage_path)
         self.backup_path = Path(backup_path)
         
@@ -49,41 +61,40 @@ class BackupManager:
     
     def backup_memory_database(self) -> Dict[str, Any]:
         """
-        Backup the entire memory database
+        Backup both the state and events databases.
+
+        Returns the per-DB outcomes — total size and timestamp are
+        aggregated so callers that depended on the pre-consolidation
+        single-DB shape still get a sensible top-level summary.
         """
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_filename = f"memory_backup_{timestamp}.db"
-        backup_file = self.backup_path / "memory" / backup_filename
-        
+        per_db: List[Dict[str, Any]] = []
+        total_size = 0
         try:
-            # Copy database file
-            if self.memory_db_path.exists():
-                shutil.copy2(self.memory_db_path, backup_file)
-                
-                # Verify backup
-                file_size = backup_file.stat().st_size
-                
-                logger.info(f"✅ Memory database backed up: {backup_filename} ({file_size} bytes)")
-                
-                return {
-                    "success": True,
-                    "backup_file": str(backup_file),
-                    "size_bytes": file_size,
-                    "timestamp": timestamp
-                }
-            else:
-                logger.warning("⚠️ Memory database not found for backup")
-                return {
-                    "success": False,
-                    "error": "Memory database not found"
-                }
-                
+            for label, src in (("state", self.state_db_path), ("events", self.events_db_path)):
+                backup_filename = f"{label}_backup_{timestamp}.db"
+                backup_file = self.backup_path / "memory" / backup_filename
+                if not src.exists():
+                    logger.warning(f"⚠️ {label} database not found for backup")
+                    per_db.append({"db": label, "success": False, "error": "not found"})
+                    continue
+                shutil.copy2(src, backup_file)
+                size = backup_file.stat().st_size
+                total_size += size
+                per_db.append({"db": label, "success": True,
+                               "backup_file": str(backup_file), "size_bytes": size})
+                logger.info(f"✅ {label} database backed up: {backup_filename} ({size} bytes)")
+
+            return {
+                "success": all(d.get("success") for d in per_db),
+                "per_db": per_db,
+                "size_bytes": total_size,
+                "timestamp": timestamp,
+            }
+
         except Exception as e:
             logger.error(f"❌ Memory backup failed: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
+            return {"success": False, "error": str(e), "per_db": per_db}
     
     def backup_plugin_data(self, plugin_name: str = None) -> Dict[str, Any]:
         """
@@ -144,9 +155,11 @@ class BackupManager:
         
         try:
             with tarfile.open(archive_path, "w:gz") as tar:
-                # Backup memory database
-                if self.memory_db_path.exists():
-                    tar.add(self.memory_db_path, arcname="memory.db")  # noqa: db-path (tarball arcname, not a path to live DB)
+                # Backup state + events databases (post-consolidation layout)
+                if self.state_db_path.exists():
+                    tar.add(self.state_db_path, arcname="state.db")  # noqa: db-path (tarball arcname)
+                if self.events_db_path.exists():
+                    tar.add(self.events_db_path, arcname="events.db")  # noqa: db-path (tarball arcname)
                 
                 # Backup all plugin folders
                 plugins_dir = self.storage_path / "plugins"
@@ -312,10 +325,10 @@ class BackupManager:
             "files": []
         }
         
-        # Extract memories from database
-        if self.memory_db_path.exists():
+        # Extract memories from state.db (memory_entries lives there post-consolidation)
+        if self.state_db_path.exists():
             try:
-                conn = sqlite3.connect(self.memory_db_path)
+                conn = sqlite3.connect(self.state_db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 
@@ -348,45 +361,54 @@ class BackupManager:
     
     def _restore_database(self, backup_file: Path) -> Dict[str, Any]:
         """
-        Restore memory database from backup
+        Restore a single-DB backup. Filename prefix selects target:
+        ``state_backup_*.db`` → state.db; ``events_backup_*.db`` → events.db.
+        Pre-consolidation ``memory_backup_*.db`` files must be restored
+        manually since their schema spans both stores.
         """
-        # Create safety backup of current database
-        if self.memory_db_path.exists():
-            safety_backup = self.memory_db_path.with_suffix('.db.pre_restore')
-            shutil.copy2(self.memory_db_path, safety_backup)
-        
-        # Restore from backup
-        shutil.copy2(backup_file, self.memory_db_path)
-        
-        logger.info(f"✅ Database restored from {backup_file.name}")
-        
-        return {
-            "success": True,
-            "restored_from": str(backup_file),
-            "restore_type": "database"
-        }
-    
+        name = backup_file.name
+        if name.startswith("state_"):
+            target = self.state_db_path
+        elif name.startswith("events_"):
+            target = self.events_db_path
+        else:
+            return {"success": False, "error": (
+                f"Unrecognized backup filename: {name}. "
+                "Expected state_backup_*.db or events_backup_*.db.")}
+
+        if target.exists():
+            safety_backup = target.with_suffix(target.suffix + '.pre_restore')
+            shutil.copy2(target, safety_backup)
+        shutil.copy2(backup_file, target)
+        logger.info(f"✅ Database restored from {backup_file.name} → {target.name}")
+        return {"success": True, "restored_from": str(backup_file),
+                "restored_to": str(target), "restore_type": "database"}
+
     def _restore_archive(self, archive_file: Path) -> Dict[str, Any]:
         """
         Restore from full backup archive
         """
         temp_dir = self.backup_path / "temp_restore"
         temp_dir.mkdir(exist_ok=True)
-        
+
         # Extract archive
         with tarfile.open(archive_file, "r:gz") as tar:
             tar.extractall(temp_dir)
-        
+
         # Restore components
         restored_items = []
-        
-        # Restore memory database
-        temp_db = temp_dir / "memory.db"  # noqa: db-path (extracted tarball member, not a live DB)
-        if temp_db.exists():
-            if self.memory_db_path.exists():
-                shutil.copy2(self.memory_db_path, self.memory_db_path.with_suffix('.db.pre_restore'))
-            shutil.copy2(temp_db, self.memory_db_path)
-            restored_items.append("memory_database")
+
+        # Restore state + events databases (post-consolidation tarball layout)
+        for label, target, arcname in (
+            ("state_database", self.state_db_path, "state.db"),  # noqa: db-path (tarball arcname)
+            ("events_database", self.events_db_path, "events.db"),  # noqa: db-path (tarball arcname)
+        ):
+            temp_db = temp_dir / arcname
+            if temp_db.exists():
+                if target.exists():
+                    shutil.copy2(target, target.with_suffix(target.suffix + '.pre_restore'))
+                shutil.copy2(temp_db, target)
+                restored_items.append(label)
         
         # Restore plugins
         temp_plugins = temp_dir / "plugins"
@@ -421,10 +443,10 @@ class BackupManager:
         plugin_name = plugin_data.get("plugin")
         restored_memories = 0
         
-        # Restore memories to database
-        if plugin_data.get("memories") and self.memory_db_path.exists():
+        # Restore memories to state.db (memory_entries lives there post-consolidation)
+        if plugin_data.get("memories") and self.state_db_path.exists():
             try:
-                conn = sqlite3.connect(self.memory_db_path)
+                conn = sqlite3.connect(self.state_db_path)
                 cursor = conn.cursor()
                 
                 for memory in plugin_data["memories"]:

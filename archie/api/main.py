@@ -42,17 +42,16 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("🧠 ArchieOS: Starting up the memory and storage systems...")
     try:
-        # DB consolidation Phase 2: per-DB schema migrators run before service
-        # init, then the verifier compares the live schema against the declared
-        # contract. Migrators are no-ops in Phase 2 (empty migration dirs); they
-        # exist so future schema changes ship as .sql files instead of inline
-        # ALTERs. The verifier raises SchemaDriftError on any missing table or
-        # column — boot fails, which is the desired failure mode.
-        from archie_core.database_migrator import get_legacy_migrator, get_state_migrator
+        # Post-consolidation schema layer: state migrator → events migrator →
+        # boot-time verifier. Schema changes ship as .sql files under
+        # archie_core/migrations/<store>/. The verifier raises
+        # SchemaDriftError on any missing table or column — boot fails,
+        # which is the desired failure mode.
+        from archie_core.database_migrator import get_events_migrator, get_state_migrator
         from archie_core.schema_verifier import verify_all
 
         get_state_migrator().migrate()
-        get_legacy_migrator().migrate()
+        get_events_migrator().migrate()
         verify_all()
 
         init_services()

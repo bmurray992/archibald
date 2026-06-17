@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass
 
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_events_db_path, get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +30,19 @@ class SecurityRule:
 
 
 class BaseRule(ABC):
-    """Base class for security rule implementations"""
+    """Base class for security rule implementations.
 
-    def __init__(self, rule: SecurityRule, db_path: Path):
+    Rules query across state.db (devices, security_rules) and events.db
+    (audit_log). The connection returned by ``_get_db_connection`` opens
+    state.db as main and ATTACHes events.db as the alias ``events``, so
+    rules reference ``events.audit_log`` for event queries while
+    ``devices``/``security_rules`` remain unqualified.
+    """
+
+    def __init__(self, rule: SecurityRule, state_db_path: Path, events_db_path: Path):
         self.rule = rule
-        self.db_path = db_path
+        self.state_db_path = state_db_path
+        self.events_db_path = events_db_path
 
     @abstractmethod
     def evaluate(self, event) -> bool:
@@ -50,8 +58,10 @@ class BaseRule(ABC):
         pass
 
     def _get_db_connection(self) -> sqlite3.Connection:
-        """Get database connection"""
-        return sqlite3.connect(self.db_path)
+        """state.db open, events.db attached as 'events'."""
+        conn = sqlite3.connect(self.state_db_path)
+        conn.execute("ATTACH DATABASE ? AS events", (str(self.events_db_path),))
+        return conn
 
 
 class RepeatedFailuresRule(BaseRule):
@@ -71,7 +81,7 @@ class RepeatedFailuresRule(BaseRule):
             window_start = datetime.utcnow() - timedelta(seconds=self.rule.threshold_window)
 
             cursor.execute("""
-                SELECT COUNT(*) FROM audit_log
+                SELECT COUNT(*) FROM events.audit_log
                 WHERE event_type = 'login_failure'
                   AND ip_address = ?
                   AND created_at >= ?
@@ -202,7 +212,7 @@ class GeoAnomalyRule(BaseRule):
 
             cursor.execute("""
                 SELECT DISTINCT geo_country
-                FROM audit_log
+                FROM events.audit_log
                 WHERE user_id = ?
                   AND event_type = 'login_success'
                   AND geo_country IS NOT NULL
@@ -255,7 +265,7 @@ class TokenAbuseRule(BaseRule):
                 # Check if this token was recently revoked
                 since = datetime.utcnow() - timedelta(hours=1)
                 cursor.execute("""
-                    SELECT COUNT(*) FROM audit_log
+                    SELECT COUNT(*) FROM events.audit_log
                     WHERE event_type = 'token_revoked'
                       AND details LIKE ?
                       AND created_at >= ?
@@ -278,17 +288,22 @@ class RuleEngine:
     Evaluates security rules against audit events
     """
 
-    def __init__(self, db_path: Optional[Path] = None):
+    def __init__(
+        self,
+        state_db_path: Optional[Path] = None,
+        events_db_path: Optional[Path] = None,
+    ):
         """
         Initialize rule engine
 
         Args:
-            db_path: Path to database. If None, uses default location.
+            state_db_path: Path to state.db (security_rules + devices live here).
+                If None, defaults to get_state_db_path().
+            events_db_path: Path to events.db (audit_log lives here).
+                If None, defaults to get_events_db_path().
         """
-        if db_path is None:
-            db_path = get_legacy_db_path()
-
-        self.db_path = Path(db_path)
+        self.state_db_path = Path(state_db_path) if state_db_path is not None else get_state_db_path()
+        self.events_db_path = Path(events_db_path) if events_db_path is not None else get_events_db_path()
         self._rule_cache = None
         self._rule_instances = {}
 
@@ -319,8 +334,8 @@ class RuleEngine:
         return triggered
 
     def _get_enabled_rules(self) -> List[SecurityRule]:
-        """Fetch enabled rules from database"""
-        conn = sqlite3.connect(self.db_path)
+        """Fetch enabled rules from state.db."""
+        conn = sqlite3.connect(self.state_db_path)
         cursor = conn.cursor()
 
         try:
@@ -367,7 +382,7 @@ class RuleEngine:
 
         rule_class = rule_classes.get(rule.rule_id)
         if rule_class:
-            instance = rule_class(rule, self.db_path)
+            instance = rule_class(rule, self.state_db_path, self.events_db_path)
             self._rule_instances[rule.rule_id] = instance
             return instance
 

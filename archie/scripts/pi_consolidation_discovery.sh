@@ -47,8 +47,8 @@ fi
 
 # DB paths — let db_paths.py resolve them so this script tracks the accessor
 # contract (the same one tests/test_no_inline_db_paths.py enforces).
-STATE_DB="$($PY -c 'from archie_core.db_paths import get_state_db_path; print(get_state_db_path())')"
-LEGACY_DB="$($PY -c 'from archie_core.db_paths import get_legacy_db_path; print(get_legacy_db_path())')"
+STATE_DB="$($PY -c 'from scripts.consolidate_dbs import _pre_consolidation_state_path; print(_pre_consolidation_state_path())')"
+LEGACY_DB="$($PY -c 'from scripts.consolidate_dbs import get_legacy_db_path; print(get_legacy_db_path())')"
 
 echo "📂 archie home:     $ARCHIE_HOME"
 echo "📂 data root:       $ARCHIE_DATA_ROOT"

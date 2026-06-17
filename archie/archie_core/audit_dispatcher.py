@@ -11,7 +11,7 @@ from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field, asdict
 
 from archie_core.geoip_service import get_geoip_service, GeoLocation
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_events_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -64,14 +64,16 @@ class AuditDispatcher:
             db_path: Path to database. If None, uses default location.
         """
         if db_path is None:
-            db_path = get_legacy_db_path()
+            db_path = get_events_db_path()
 
         self.db_path = Path(db_path)
         self.geoip = get_geoip_service()
 
         # Import security rules engine (late import to avoid circular dependency)
         from archie_core.security_rules import RuleEngine
-        self.rule_engine = RuleEngine(db_path=self.db_path)
+        # RuleEngine queries security_rules + devices from state.db (default)
+        # and audit_log from this dispatcher's events.db path.
+        self.rule_engine = RuleEngine(events_db_path=self.db_path)
 
         logger.info("AuditDispatcher initialized")
 

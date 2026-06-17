@@ -4,23 +4,36 @@ All modules that open SQLite connections in archie_core/ and api/ MUST route
 through one of these accessors. Inline path construction is forbidden and
 enforced by tests/test_no_inline_db_paths.py.
 
-Phase 1 wiring (current): three accessors map to the three active SQLite files
-discovered during DB consolidation work. Each accessor reproduces *exactly*
-the path resolution its source modules previously used inline — zero behavior
-change.
+Post-Phase-5 wiring (current): three accessors map to the three active
+SQLite files of the consolidated layout.
 
-    get_state_db_path()  -> $ARCHIE_DATA_ROOT/db/long_memory.sqlite3
-                            (was inline in db.py:Database and module functions)
-    get_legacy_db_path() -> <project_root>/database/memory.db
-                            (was inline in 7 legacy modules as
-                             Path(__file__).parent.parent / "database" / "memory.db")
-    get_files_db_path()  -> storage_config.get_path("indexes", "files.db")
-                            (was inline in file_manager.py)
+    get_state_db_path()   -> $ARCHIE_DATA_ROOT/db/state.db
+                             STATE-shaped tables: entities (+ FTS5),
+                             memory_entries (+ FTS5), interactions, patterns,
+                             insights, devices, sessions, users, user_settings,
+                             security_rules, lockdown_config, blocked_ips,
+                             assistant_tokens, pairing_sessions, api_keys,
+                             integrations, links, files, jobs, settings,
+                             council_members, council_meetings.
 
-Phase 5 cutover plan (future): get_legacy_db_path() and get_files_db_path()
-are deleted. Their contents fold into get_state_db_path() (state-shaped
-tables) or a new get_events_db_path() (audit_log, security events, perf
-samples). Per-module re-routing happens in that commit.
+    get_events_db_path()  -> $ARCHIE_DATA_ROOT/db/events.db
+                             EVENTS-shaped tables: audit_log (with full
+                             Security-Center column set), pruning_history,
+                             security_notifications. Append-mostly; eligible
+                             for separate backup cadence later.
+
+    get_files_db_path()   -> storage_config.get_path("indexes", "files.db")
+                             File-metadata DB used exclusively by
+                             ArchieFileManager. Out of scope for the DB
+                             consolidation work; folding into state.db is
+                             deferred to a separate project.
+
+Pre-cutover state (Phases 1–4 of the consolidation work) had a
+`get_legacy_db_path()` returning the project-local `database/memory.db`.
+That file is renamed to `memory.db.pre-consolidation` by
+scripts/consolidate_dbs.py cutover and its contents fold into state.db +
+events.db. The accessor is deleted in this commit; per-module callers
+re-route to state or events as classified by the 001 migrations.
 """
 
 from __future__ import annotations
@@ -30,41 +43,32 @@ from pathlib import Path
 from typing import Optional, Union
 
 _DEFAULT_DATA_ROOT = "./storage"
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def get_state_db_path(data_root: Optional[Union[str, Path]] = None) -> Path:
-    """Path to the state database (long_memory.sqlite3).
-
-    Holds the live `entities` table with FTS5, `devices`, `sessions`, `jobs`,
-    `snapshots`, `links`, and a (dormant, schema-mismatched) `files` table.
+    """Path to the state database (state.db).
 
     When called without arguments, resolves from $ARCHIE_DATA_ROOT
-    (defaulting to ./storage), matching the pre-refactor code in db.py.
-    When `data_root` is passed explicitly, uses that as the root — supports
-    the Database(data_root=...) constructor and tests that override paths.
+    (defaulting to ./storage). When `data_root` is passed explicitly, uses
+    that as the root — supports the Database(data_root=...) constructor and
+    tests that override paths.
     """
     if data_root is None:
         data_root = os.getenv("ARCHIE_DATA_ROOT", _DEFAULT_DATA_ROOT)
-    return Path(data_root) / "db" / "long_memory.sqlite3"
+    return Path(data_root) / "db" / "state.db"
 
 
-def get_legacy_db_path() -> Path:
-    """Path to the legacy memory database (memory.db).
+def get_events_db_path(data_root: Optional[Union[str, Path]] = None) -> Path:
+    """Path to the events database (events.db).
 
-    Holds memory_entries (legacy), interactions, patterns, insights,
-    assistant_tokens, audit_log, security events, settings, pruning_history,
-    login_attempts. Pre-refactor, the 7 legacy modules constructed this
-    path as `Path(__file__).parent.parent / "database" / "memory.db"`. This
-    accessor reproduces that path exactly — independent of $ARCHIE_DATA_ROOT,
-    which the legacy modules did not consult.
-
-    Phase 5 cutover splits this file: state-shaped tables merge into
-    state.db, event-shaped tables (audit_log, security events, pruning_history,
-    login_attempts) move to events.db. This accessor is deleted then and
-    callers re-route per-table.
+    Co-located with state.db under $ARCHIE_DATA_ROOT/db/. Separate file so
+    its append-mostly write pattern doesn't contend with hot-state queries
+    for the same WAL, and so its backup cadence can be tuned independently
+    (or it can be shipped off-box later) without affecting state.db.
     """
-    return _PROJECT_ROOT / "database" / "memory.db"
+    if data_root is None:
+        data_root = os.getenv("ARCHIE_DATA_ROOT", _DEFAULT_DATA_ROOT)
+    return Path(data_root) / "db" / "events.db"
 
 
 def get_files_db_path() -> Path:
@@ -72,8 +76,8 @@ def get_files_db_path() -> Path:
 
     Used exclusively by ArchieFileManager for the /storage/* endpoints
     (upload, download, search, dedupe, tier moves). Schema is independent
-    of and currently incompatible with the dormant `files` table in
-    long_memory.sqlite3 — resolving that duplication is a Phase 5 concern.
+    of state.db's dormant `files` table; folding the two together is a
+    separate project, not part of this consolidation.
 
     Resolution mirrors file_manager.py's pre-refactor call:
     `get_storage_config().get_path("indexes", "files.db")`. The

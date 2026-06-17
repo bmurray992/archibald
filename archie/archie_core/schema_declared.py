@@ -10,45 +10,40 @@ only — the verifier checks column *existence*, not affinity (SQLite types are
 too loose for affinity checks to be useful). Extra tables or columns in the
 live DB are tolerated; only missing ones fail boot.
 
-Phase 2 (current): declared schemas describe the OLD databases:
-- ``STATE_SCHEMA``   → long_memory.sqlite3 (the existing state-shaped DB)
-- ``LEGACY_SCHEMA``  → memory.db (mixed state + events; split at Phase 5)
+Post-consolidation layout (this commit):
+- ``STATE_SCHEMA``   → $ARCHIE_DATA_ROOT/db/state.db
+- ``EVENTS_SCHEMA``  → $ARCHIE_DATA_ROOT/db/events.db
 
-Phase 5 cutover: rename to ``STATE_SCHEMA`` + add ``EVENTS_SCHEMA``, delete
-``LEGACY_SCHEMA``. Per-table classification (state vs events) is determined
-by the consolidation migrator's ``discover`` subcommand.
-
-Both schemas are seeded from the CREATE TABLE statements in:
-- archie_core/db.py::Database._create_schema (+ _migrate_to_v2 ALTERs)
-- database/schema.sql
-- database/migrations/001_add_security_tables.sql
-
-When the Pi's verifier reveals drift on first boot of Phase 2, the resolution
-is to author a one-off ``.sql`` migration in the appropriate migrations dir
-that brings the live DB up to declared.
+Pre-consolidation, this file had a ``LEGACY_SCHEMA`` describing memory.db.
+That DB no longer exists — its state-shaped tables have folded into
+STATE_SCHEMA, its append-mostly tables (audit_log, pruning_history,
+security_notifications) make up EVENTS_SCHEMA. Per-table classification was
+authored by ``scripts/consolidate_dbs.py discover`` and is reflected in
+``archie_core/migrations/state/001_initial_consolidation.sql`` and
+``archie_core/migrations/events/001_initial_consolidation.sql``.
 """
 
 from __future__ import annotations
 
 
 # ---------------------------------------------------------------------------
-# STATE database: long_memory.sqlite3
-# Source: archie_core/db.py::_create_schema() + _migrate_to_v2()
+# STATE database: state.db (was long_memory.sqlite3)
+# Sources: 001_initial_consolidation_state.sql DDL (which was captured
+# verbatim from the live Pi via scripts/consolidate_dbs.py discover).
 # ---------------------------------------------------------------------------
 
 STATE_SCHEMA: dict[str, dict[str, str]] = {
+    # Originally in long_memory.sqlite3
     "entities": {
         "id": "TEXT",
         "type": "TEXT",
         "payload": "TEXT",
         "created": "INTEGER",
         "updated": "INTEGER",
-        # Added by _migrate_to_v2
         "occurred_at": "INTEGER",
         "plugin_name": "TEXT",
         "domain": "TEXT",
         "metadata": "TEXT",
-        # Present in _create_schema
         "tags": "TEXT",
         "assistant_id": "TEXT",
         "sensitive": "BOOLEAN",
@@ -61,29 +56,9 @@ STATE_SCHEMA: dict[str, dict[str, str]] = {
         "created": "INTEGER",
         "metadata": "TEXT",
     },
-    "devices": {
-        "id": "TEXT",
-        "name": "TEXT",
-        "public_key": "TEXT",
-        "capabilities": "TEXT",
-        "last_seen": "INTEGER",
-        "device_type": "TEXT",
-        "os_version": "TEXT",
-        "app_version": "TEXT",
-        "ip_address": "TEXT",
-        "council_member": "TEXT",
-        # Columns added via ALTER on the Pi over time (verified against
-        # discover output 2026-06-17). These overlap with the legacy.db
-        # `devices` table — see DB-consolidation plan Phase 5 for how the
-        # two `devices` tables get reconciled.
-        "permissions": "TEXT",
-        "created_at": "DATETIME",
-        "last_seen_at": "DATETIME",
-        "is_active": "BOOLEAN",
-        "metadata": "JSON",
-        "public_key_pem": "TEXT",
-    },
     "files": {
+        # State-side dormant files table (kept post-consolidation; see plan).
+        # The active files DB is at indexes/files.db via get_files_db_path().
         "id": "TEXT",
         "hash": "TEXT",
         "path": "TEXT",
@@ -133,37 +108,38 @@ STATE_SCHEMA: dict[str, dict[str, str]] = {
         "draft_response": "TEXT",
         "final_response": "TEXT",
     },
-    "audit_log": {
-        "id": "INTEGER",
-        "assistant_id": "TEXT",
-        "action": "TEXT",
-        "resource": "TEXT",
+
+    # MERGED devices (union of pre-consolidation state.db + memory.db schemas)
+    "devices": {
+        "id": "TEXT",
+        "name": "TEXT",
+        # Originally state.db
+        "public_key": "TEXT",
+        "capabilities": "TEXT",
+        "last_seen": "INTEGER",
+        "device_type": "TEXT",
+        "os_version": "TEXT",
+        "app_version": "TEXT",
         "ip_address": "TEXT",
-        "timestamp": "DATETIME",
-        "status": "TEXT",
-        "details": "TEXT",
+        "council_member": "TEXT",
+        # Overlap (legacy.db defaults govern post-consolidation)
+        "permissions": "TEXT",
         "created_at": "DATETIME",
+        "last_seen_at": "DATETIME",
+        "is_active": "BOOLEAN",
+        "metadata": "JSON",
+        "public_key_pem": "TEXT",
+        # Originally memory.db (Security Center extensions)
+        "platform": "TEXT",
+        "trust_level": "TEXT",
+        "fingerprint": "TEXT",
+        "failed_auth_attempts": "INTEGER",
+        "last_failed_auth": "DATETIME",
+        "last_known_ip": "TEXT",
+        "last_known_geo": "TEXT",
     },
-    # Created by DatabaseMigrator._init_migration_table on first boot of
-    # Phase 2. Present in legacy.db already (from older migrator runs);
-    # appears in state.db once Phase 2 ships.
-    "schema_migrations": {
-        "id": "INTEGER",
-        "version": "TEXT",
-        "description": "TEXT",
-        "applied_at": "DATETIME",
-        "checksum": "TEXT",
-        "execution_time_ms": "INTEGER",
-    },
-}
 
-
-# ---------------------------------------------------------------------------
-# LEGACY database: memory.db
-# Source: database/schema.sql + database/migrations/001_add_security_tables.sql
-# ---------------------------------------------------------------------------
-
-LEGACY_SCHEMA: dict[str, dict[str, str]] = {
+    # Originally in memory.db — now folded into state.db
     "memory_entries": {
         "id": "INTEGER",
         "assistant_id": "TEXT",
@@ -225,27 +201,6 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "expires_at": "DATETIME",
         "last_used": "DATETIME",
         "active": "BOOLEAN",
-    },
-    "devices": {
-        "id": "TEXT",
-        "name": "TEXT",
-        "public_key_pem": "TEXT",
-        "permissions": "TEXT",
-        "created_at": "DATETIME",
-        "last_seen_at": "DATETIME",
-        "is_active": "BOOLEAN",
-        "metadata": "JSON",
-        # Columns added via ALTER on the Pi (verified 2026-06-17). These are
-        # the security-center fields the Security Center uses.
-        "device_type": "TEXT",
-        "ip_address": "TEXT",
-        "platform": "TEXT",
-        "trust_level": "TEXT",
-        "fingerprint": "TEXT",
-        "failed_auth_attempts": "INTEGER",
-        "last_failed_auth": "DATETIME",
-        "last_known_ip": "TEXT",
-        "last_known_geo": "TEXT",
     },
     "users": {
         "id": "INTEGER",
@@ -320,64 +275,6 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "status": "TEXT",
         "error_message": "TEXT",
     },
-    "audit_log": {
-        "id": "INTEGER",
-        "assistant_id": "TEXT",
-        "action": "TEXT",
-        "resource": "TEXT",
-        "ip_address": "TEXT",
-        "timestamp": "DATETIME",
-        "status": "TEXT",
-        "details": "TEXT",
-        "created_at": "DATETIME",
-        # Added by migration 001_add_security_tables.sql
-        "event_type": "TEXT",
-        "user_agent": "TEXT",
-        "user_id": "INTEGER",
-        "session_id": "TEXT",
-        "severity": "TEXT",
-        "geo_country": "TEXT",
-        "geo_city": "TEXT",
-        "suspicious": "INTEGER",
-        "rules_triggered": "TEXT",
-    },
-    "pruning_history": {
-        "id": "INTEGER",
-        "rule_type": "TEXT",
-        "entries_affected": "INTEGER",
-        "bytes_freed": "INTEGER",
-        "executed_at": "DATETIME",
-        "details": "TEXT",
-        "created_at": "DATETIME",
-    },
-    "security_notifications": {
-        "id": "INTEGER",
-        "event_id": "INTEGER",
-        "notification_type": "TEXT",
-        "severity": "TEXT",
-        "title": "TEXT",
-        "message": "TEXT",
-        "sent": "BOOLEAN",
-        # The Pi schema also includes a sent_at column (verified 2026-06-17).
-        "sent_at": "DATETIME",
-        "created_at": "DATETIME",
-    },
-    # The live Pi DB has `blocked_ips` (not `ip_blocks` — the earlier draft of
-    # this contract had the table name wrong). Verified 2026-06-17.
-    "blocked_ips": {
-        "ip_address": "TEXT",  # PRIMARY KEY in actual schema
-        "reason": "TEXT",
-        "blocked_at": "DATETIME",
-        "blocked_by": "TEXT",
-        "expires_at": "DATETIME",
-        "is_active": "BOOLEAN",
-    },
-    # ----------------------------------------------------------------------
-    # Tables that exist on the Pi but were not in the initial draft. Added
-    # 2026-06-17 from discover output. None are net-new — all were created
-    # by older code paths (Security Center, the legacy MemoryManager, the
-    # earlier migrator runs).
-    # ----------------------------------------------------------------------
     "sessions": {
         "id": "TEXT",
         "user_id": "INTEGER",
@@ -416,6 +313,15 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "reason": "TEXT",
         "updated_at": "DATETIME",
     },
+    "blocked_ips": {
+        "ip_address": "TEXT",
+        "reason": "TEXT",
+        "blocked_at": "DATETIME",
+        "blocked_by": "TEXT",
+        "expires_at": "DATETIME",
+        "is_active": "BOOLEAN",
+    },
+    # Created by DatabaseMigrator._init_migration_table on first boot.
     "schema_migrations": {
         "id": "INTEGER",
         "version": "TEXT",
@@ -424,13 +330,63 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "checksum": "TEXT",
         "execution_time_ms": "INTEGER",
     },
-    # Stub relic from a one-off test in Aug 2025 (3 rows: "Test memory N").
-    # No current code path writes to this — kept in the contract only so the
-    # verifier doesn't flag it as an extra. Slated for deletion at Phase 5
-    # cutover; not migrated into state.db or events.db.
-    "memories": {
+}
+
+
+# ---------------------------------------------------------------------------
+# EVENTS database: events.db
+# Append-mostly tables. Eligible for separate backup cadence later.
+# ---------------------------------------------------------------------------
+
+EVENTS_SCHEMA: dict[str, dict[str, str]] = {
+    "audit_log": {
         "id": "INTEGER",
-        "content": "TEXT",
+        "assistant_id": "TEXT",
+        "action": "TEXT",
+        "resource": "TEXT",
+        "ip_address": "TEXT",
         "timestamp": "DATETIME",
+        "status": "TEXT",
+        "details": "TEXT",
+        "created_at": "DATETIME",
+        # Security Center columns (originally added to memory.db via migration
+        # 001_add_security_tables.sql; preserved post-consolidation)
+        "event_type": "TEXT",
+        "user_agent": "TEXT",
+        "user_id": "INTEGER",
+        "session_id": "TEXT",
+        "severity": "TEXT",
+        "geo_country": "TEXT",
+        "geo_city": "TEXT",
+        "suspicious": "INTEGER",
+        "rules_triggered": "TEXT",
+    },
+    "pruning_history": {
+        "id": "INTEGER",
+        "rule_type": "TEXT",
+        "entries_affected": "INTEGER",
+        "bytes_freed": "INTEGER",
+        "executed_at": "DATETIME",
+        "details": "TEXT",
+        "created_at": "DATETIME",
+    },
+    "security_notifications": {
+        "id": "INTEGER",
+        "event_id": "INTEGER",
+        "notification_type": "TEXT",
+        "severity": "TEXT",
+        "title": "TEXT",
+        "message": "TEXT",
+        "sent": "BOOLEAN",
+        "sent_at": "DATETIME",
+        "created_at": "DATETIME",
+    },
+    "schema_migrations": {
+        "id": "INTEGER",
+        "version": "TEXT",
+        "description": "TEXT",
+        "applied_at": "DATETIME",
+        "checksum": "TEXT",
+        "execution_time_ms": "INTEGER",
     },
 }

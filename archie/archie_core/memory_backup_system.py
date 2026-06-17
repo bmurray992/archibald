@@ -12,7 +12,7 @@ import logging
 
 from .storage_config import get_storage_config
 from .memory_manager import MemoryManager
-from .db_paths import get_legacy_db_path, get_files_db_path
+from .db_paths import get_events_db_path, get_files_db_path, get_state_db_path
 
 
 class MemoryBackupSystem:
@@ -69,31 +69,29 @@ class MemoryBackupSystem:
         return backup_info
     
     def _backup_memory_database(self, backup_date: date) -> Dict[str, Any]:
-        """Backup the memory database"""
-        result = {"success": False, "file_count": 0, "size_bytes": 0}
-        
+        """Backup state + events databases (post-consolidation layout)."""
+        result: Dict[str, Any] = {"success": False, "file_count": 0,
+                                   "size_bytes": 0, "per_db": []}
         try:
-            memory_db_path = get_legacy_db_path()
-            if not memory_db_path.exists():
-                result["message"] = "Memory database not found"
-                return result
-            
-            # Create backup filename
-            backup_filename = f"memory_backup_{backup_date.strftime('%Y%m%d')}.db"
-            backup_path = self.memory_backup_path / backup_filename
-            
-            # Copy database file
-            shutil.copy2(memory_db_path, backup_path)
-            
-            result["success"] = True
-            result["file_count"] = 1
-            result["size_bytes"] = backup_path.stat().st_size
-            result["backup_path"] = str(backup_path)
-            result["message"] = f"Memory database backed up to {backup_filename}"
-            
+            for label, src in (
+                ("state", get_state_db_path()),
+                ("events", get_events_db_path()),
+            ):
+                if not src.exists():
+                    result["per_db"].append({"db": label, "success": False, "error": "not found"})
+                    continue
+                backup_filename = f"{label}_backup_{backup_date.strftime('%Y%m%d')}.db"
+                backup_path = self.memory_backup_path / backup_filename
+                shutil.copy2(src, backup_path)
+                size = backup_path.stat().st_size
+                result["file_count"] += 1
+                result["size_bytes"] += size
+                result["per_db"].append({"db": label, "success": True,
+                                          "backup_path": str(backup_path), "size_bytes": size})
+            result["success"] = result["file_count"] > 0
+            result["message"] = f"{result['file_count']} DB(s) backed up for {backup_date}"
         except Exception as e:
             result["message"] = f"Memory backup failed: {str(e)}"
-            
         return result
     
     def _backup_plugin_states(self, backup_date: date) -> Dict[str, Any]:
@@ -312,21 +310,22 @@ class MemoryBackupSystem:
         return result
     
     def _restore_memory_database(self, backup_date: date) -> bool:
-        """Restore memory database from backup"""
+        """Restore state + events databases from backup."""
         try:
-            backup_filename = f"memory_backup_{backup_date.strftime('%Y%m%d')}.db"
-            backup_path = self.memory_backup_path / backup_filename
-            
-            if not backup_path.exists():
-                return False
-            
-            # Restore to original location
-            memory_db_path = get_legacy_db_path()
-            memory_db_path.parent.mkdir(parents=True, exist_ok=True)
-            
-            shutil.copy2(backup_path, memory_db_path)
-            return True
-            
+            restored = 0
+            for label, target_getter in (
+                ("state", get_state_db_path),
+                ("events", get_events_db_path),
+            ):
+                backup_filename = f"{label}_backup_{backup_date.strftime('%Y%m%d')}.db"
+                backup_path = self.memory_backup_path / backup_filename
+                if not backup_path.exists():
+                    continue
+                target = target_getter()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(backup_path, target)
+                restored += 1
+            return restored > 0
         except Exception as e:
             self.logger.error(f"Memory database restore failed: {e}")
             return False

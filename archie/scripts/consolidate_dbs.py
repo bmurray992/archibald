@@ -49,7 +49,36 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from archie_core.db_paths import get_legacy_db_path, get_state_db_path  # noqa: E402
+from archie_core.db_paths import get_state_db_path  # noqa: E402
+
+
+# This script targets the PRE-consolidation file layout — long_memory.sqlite3
+# and memory.db. After Phase 5 ships, ``get_state_db_path()`` returns the
+# new ``state.db`` location. For the cutover run itself, we still need to
+# point at the OLD files. The pre-consolidation paths are computed inline
+# here so this script can run against either side of the Phase 5 commit
+# (used during the cutover step itself, when the new code has not yet been
+# pulled).
+def _pre_consolidation_state_path() -> Path:
+    """Pre-cutover state DB: $ARCHIE_DATA_ROOT/db/long_memory.sqlite3."""
+    root = os.getenv("ARCHIE_DATA_ROOT", "./storage")
+    return Path(root) / "db" / "long_memory.sqlite3"  # noqa: db-path (pre-consolidation)
+
+
+def _pre_consolidation_legacy_path() -> Path:
+    """Pre-cutover legacy DB: <archie>/database/memory.db."""
+    return PROJECT_ROOT / "database" / "memory.db"  # noqa: db-path (pre-consolidation)
+
+
+def get_legacy_db_path() -> Path:  # noqa: db-path (script-local helper)
+    """Shim — the public accessor of the same name was removed in Phase 5.
+
+    Returns the path that hosted the legacy memory.db. After the cutover
+    runs, this file is renamed to ``memory.db.pre-consolidation``; the
+    script intentionally still points at the original name because it's
+    only called *before* the rename happens.
+    """
+    return _pre_consolidation_legacy_path()
 
 
 # ---------------------------------------------------------------------------
@@ -262,7 +291,7 @@ def _print_text_report(report: Dict[str, Any]) -> None:
 
 
 def cmd_discover(args: argparse.Namespace) -> int:
-    state_path = Path(args.state_db) if args.state_db else get_state_db_path()
+    state_path = Path(args.state_db) if args.state_db else _pre_consolidation_state_path()
     legacy_path = Path(args.legacy_db) if args.legacy_db else get_legacy_db_path()
 
     state_info = discover_db(state_path)
@@ -601,7 +630,7 @@ def _dry_run_core(
 
 
 def cmd_dry_run(args: argparse.Namespace) -> int:
-    state_live = get_state_db_path()
+    state_live = _pre_consolidation_state_path()
     legacy_live = get_legacy_db_path()
     if not state_live.exists():
         print(f"[dry-run] state DB missing: {state_live}", file=sys.stderr)
@@ -665,7 +694,7 @@ def cmd_cutover(args: argparse.Namespace) -> int:
         )
         return 1
 
-    state_live = get_state_db_path()
+    state_live = _pre_consolidation_state_path()
     legacy_live = get_legacy_db_path()
     if not state_live.exists() or not legacy_live.exists():
         print("[cutover] One or both source DBs are missing.", file=sys.stderr)

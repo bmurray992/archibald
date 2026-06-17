@@ -9,7 +9,7 @@ from typing import Dict, Any, Optional, List
 from pathlib import Path
 from dataclasses import dataclass, asdict, field
 
-from archie_core.db_paths import get_legacy_db_path
+from archie_core.db_paths import get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ class SettingsManager:
 
     def __init__(self, db_path: str = None):
         if db_path is None:
-            db_path = get_legacy_db_path()
+            db_path = get_state_db_path()
 
         self.db_path = Path(db_path)
         self._ensure_tables()

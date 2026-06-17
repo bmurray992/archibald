@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any
 
-from archie_core.db_paths import get_legacy_db_path, get_state_db_path
+from archie_core.db_paths import get_events_db_path, get_state_db_path
 
 logger = logging.getLogger(__name__)
 
@@ -376,12 +376,13 @@ def get_state_migrator() -> DatabaseMigrator:
     return migrator
 
 
-def get_legacy_migrator() -> DatabaseMigrator:
-    """Migrator for the legacy memory.db (split into state + events at Phase 5).
+def get_events_migrator() -> DatabaseMigrator:
+    """Migrator for the events database (events.db).
 
-    Deleted at Phase 5 — its `.sql` files fold into state/ and events/ at that
-    point and callers re-route per-table.
+    Holds append-mostly tables: audit_log (with the Security Center column
+    set), pruning_history, security_notifications. Migrations live under
+    archie_core/migrations/events/ and are loaded in lexical filename order.
     """
-    migrator = DatabaseMigrator(str(get_legacy_db_path()))
-    migrator.load_directory(_MIGRATIONS_ROOT / "legacy")
+    migrator = DatabaseMigrator(str(get_events_db_path()))
+    migrator.load_directory(_MIGRATIONS_ROOT / "events")
     return migrator
