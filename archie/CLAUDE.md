@@ -104,9 +104,12 @@ archie/
 │   ├── exports/            # Export and backup files
 │   ├── temp/               # Temporary files
 │   └── thumbnails/         # Generated thumbnails
-├── database/               # SQLite database files
-│   ├── memory.db          # Main database
-│   └── schema.sql         # Database schema
+├── storage/db/             # SQLite databases (under $ARCHIE_DATA_ROOT)
+│   ├── state.db           # State store — entities, devices, memory_entries,
+│   │                      #   sessions, users, security_rules, settings, …
+│   │                      #   + FTS5 (memory_fts, fts_entities)
+│   └── events.db          # Events store — audit_log, pruning_history,
+│                          #   security_notifications
 ├── web/                   # Web interface
 │   ├── static/           # CSS, JS, images
 │   └── templates/        # HTML templates
@@ -162,27 +165,45 @@ archie/
 
 ## Database Schema
 
-### Core Tables
-- `memory_entries` - Long-term memory storage with full-text search
-- `interactions` - Conversation logs between users and assistants
-- `patterns` - Detected behavioral patterns and trends
-- `insights` - Generated summaries and suggestions
-- `assistant_tokens` - Authentication tokens for API access
-- `audit_log` - Security and access tracking
-- `pruning_history` - Memory pruning history
-- `memory_fts` - Full-text search virtual table
+Archie runs against two co-located SQLite files at `$ARCHIE_DATA_ROOT/db/`:
 
-### Key Indexes
-- Timestamp-based for performance
-- Assistant ID for multi-assistant support
-- Entry type for categorization
-- Archive status for lifecycle management
+### state.db
+Mutable, hot-path tables (queried for every request).
+- `entities`, `links`, `fts_entities` — typed long-term memory + FTS5
+- `memory_entries`, `interactions`, `memory_fts` — legacy memory + FTS5
+- `patterns`, `insights` — pattern detection
+- `devices`, `sessions`, `users`, `user_settings`, `pairing_sessions` — identity
+- `assistant_tokens`, `api_keys`, `integrations` — auth
+- `security_rules`, `lockdown_config`, `blocked_ips` — Security Center config
+- `jobs`, `settings`, `files`, `council_members`, `council_meetings` — system
+
+### events.db
+Append-mostly tables (lifecycle separable from state).
+- `audit_log` — security and access tracking, with Security Center columns
+- `pruning_history` — memory pruning history
+- `security_notifications` — pending notifications
+
+### Path discipline
+All path construction routes through [archie_core/db_paths.py](archie_core/db_paths.py):
+`get_state_db_path()`, `get_events_db_path()`, `get_files_db_path()`.
+Inline filename literals (`state.db`, `events.db`, `memory.db`, etc.) outside
+that module are forbidden — enforced by [tests/test_no_inline_db_paths.py](tests/test_no_inline_db_paths.py).
+Modules that span both DBs (security_manager, security_rules) open state.db
+as main and `ATTACH DATABASE` events.db as the alias `events`.
+
+### Schema evolution
+Versioned `.sql` migrations live under [archie_core/migrations/state/](archie_core/migrations/state/)
+and [archie_core/migrations/events/](archie_core/migrations/events/). The lifespan
+applies them in order at boot, then [archie_core/schema_verifier.py](archie_core/schema_verifier.py)
+compares the live schema against the declared contract in
+[archie_core/schema_declared.py](archie_core/schema_declared.py) — boot fails
+with a readable diff on any mismatch.
 
 ## Configuration
 
 Environment variables (via `.env` file):
 - `ARCHIE_API_PORT` (default: 8090)
-- `ARCHIE_DATABASE_PATH` (default: database/memory.db)
+- `ARCHIE_DATA_ROOT` (default: ./storage) — parent of `db/state.db` + `db/events.db`
 - `ARCHIE_PERSONALITY_MODE` (content/excited/focused/concerned)
 - `ARCHIE_AUTO_ARCHIVE_DAYS` (default: 90)
 - `ARCHIE_LOG_LEVEL` (default: INFO)

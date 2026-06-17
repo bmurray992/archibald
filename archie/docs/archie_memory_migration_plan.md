@@ -1,3 +1,11 @@
+> **⚠️ SUPERSEDED 2026-06-17.** The DB-architecture half of this document
+> (single-file consolidation, FTS rebuild logic, classification rule) is
+> superseded by the actual two-DB consolidation that shipped — see
+> [db-consolidation-runbook.md](./db-consolidation-runbook.md) for the
+> current layout (state.db + events.db) and how to evolve it. The
+> Percy-interop sections (typed entities, signature verification, batch
+> sync endpoint) still describe live behaviour.
+
 # Archie Memory Migration Plan (Percy → Archie)
 
 ## 1) Current State Summary

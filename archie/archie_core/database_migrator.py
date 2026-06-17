@@ -234,143 +234,20 @@ class DatabaseMigrator:
         }
 
 
-# Specific migrations for ArchieOS
-
-class AddForeignKeyConstraints(Migration):
-    """Add foreign key constraints to improve data integrity"""
-    
-    def __init__(self):
-        super().__init__("001_foreign_keys", "Add foreign key constraints")
-    
-    def up(self, cursor: sqlite3.Cursor):
-        # Since SQLite doesn't support adding foreign keys to existing tables,
-        # we need to recreate tables with constraints
-        
-        # First, backup existing data
-        cursor.execute("CREATE TEMP TABLE memory_entries_backup AS SELECT * FROM memory_entries")
-        cursor.execute("CREATE TEMP TABLE interactions_backup AS SELECT * FROM interactions")
-        
-        # Drop existing tables
-        cursor.execute("DROP TABLE memory_entries")
-        cursor.execute("DROP TABLE interactions")
-        
-        # Recreate with foreign keys (updating the original schema)
-        cursor.execute("""
-            CREATE TABLE memory_entries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                assistant_id TEXT NOT NULL DEFAULT 'percy',
-                plugin_source TEXT,
-                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-                entry_type TEXT NOT NULL,
-                content TEXT NOT NULL,
-                metadata JSON,
-                tags TEXT,
-                confidence REAL DEFAULT 1.0,
-                source_method TEXT,
-                archived BOOLEAN DEFAULT FALSE,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT valid_confidence CHECK (confidence >= 0.0 AND confidence <= 1.0),
-                CONSTRAINT valid_entry_type CHECK (length(entry_type) > 0),
-                CONSTRAINT valid_content CHECK (length(content) > 0)
-            )
-        """)
-        
-        cursor.execute("""
-            CREATE TABLE interactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                assistant_id TEXT NOT NULL DEFAULT 'percy',
-                user_message TEXT,
-                assistant_response TEXT,
-                context TEXT,
-                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-                session_id TEXT,
-                plugin_used TEXT,
-                intent_detected TEXT,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT valid_messages CHECK (
-                    (user_message IS NOT NULL AND length(user_message) > 0) OR
-                    (assistant_response IS NOT NULL AND length(assistant_response) > 0)
-                )
-            )
-        """)
-        
-        # Restore data
-        cursor.execute("""
-            INSERT INTO memory_entries SELECT * FROM memory_entries_backup
-        """)
-        cursor.execute("""
-            INSERT INTO interactions SELECT * FROM interactions_backup
-        """)
-        
-        # Drop backup tables
-        cursor.execute("DROP TABLE memory_entries_backup")
-        cursor.execute("DROP TABLE interactions_backup")
-        
-        # Recreate indexes
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_memory_timestamp ON memory_entries(timestamp)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_memory_assistant ON memory_entries(assistant_id)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_memory_type ON memory_entries(entry_type)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_memory_archived ON memory_entries(archived)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_interactions_timestamp ON interactions(timestamp)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_interactions_assistant ON interactions(assistant_id)")
-
-
-class AddSecurityAuditIndexes(Migration):
-    """Add indexes for security audit and performance"""
-    
-    def __init__(self):
-        super().__init__("002_security_indexes", "Add security audit indexes")
-    
-    def up(self, cursor: sqlite3.Cursor):
-        # Add composite indexes for common queries
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_memory_assistant_type 
-            ON memory_entries(assistant_id, entry_type)
-        """)
-        
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_memory_timestamp_archived 
-            ON memory_entries(timestamp, archived)
-        """)
-        
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_interactions_session_time 
-            ON interactions(session_id, timestamp)
-        """)
-        
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_audit_assistant_action 
-            ON audit_log(assistant_id, action, timestamp)
-        """)
-
-
-def get_migrator(db_path: str) -> DatabaseMigrator:
-    """Get a database migrator with all migrations registered"""
-    migrator = DatabaseMigrator(db_path)
-
-    # Register migrations
-    migrator.add_migration(AddForeignKeyConstraints())
-    migrator.add_migration(AddSecurityAuditIndexes())
-
-    return migrator
-
-
 # ---------------------------------------------------------------------------
-# Per-DB migrator factories (Phase 2 of DB consolidation).
+# Per-DB migrator factories.
 #
-# These point at the OLD paths during Phase 2 (long_memory.sqlite3 + memory.db)
-# and become the canonical migrators for state.db + events.db at Phase 5. Their
-# migration directories live at archie_core/migrations/<name>/ and are loaded
-# in lexical .sql filename order; directories are empty initially, which is
-# correct — Phase 2 only builds the infrastructure.
+# Migration directories live under archie_core/migrations/<state|events>/
+# and are loaded in lexical .sql filename order. Adding a column = adding a
+# new NNN_*.sql file; the lifespan applies any pending migrations at boot
+# before the schema verifier runs. See archie/docs/db-consolidation-runbook.md.
 # ---------------------------------------------------------------------------
 
 _MIGRATIONS_ROOT = Path(__file__).resolve().parent / "migrations"
 
 
 def get_state_migrator() -> DatabaseMigrator:
-    """Migrator for the state database (long_memory.sqlite3, later state.db)."""
+    """Migrator for the state database (state.db)."""
     migrator = DatabaseMigrator(str(get_state_db_path()))
     migrator.load_directory(_MIGRATIONS_ROOT / "state")
     return migrator
