@@ -72,6 +72,16 @@ STATE_SCHEMA: dict[str, dict[str, str]] = {
         "app_version": "TEXT",
         "ip_address": "TEXT",
         "council_member": "TEXT",
+        # Columns added via ALTER on the Pi over time (verified against
+        # discover output 2026-06-17). These overlap with the legacy.db
+        # `devices` table — see DB-consolidation plan Phase 5 for how the
+        # two `devices` tables get reconciled.
+        "permissions": "TEXT",
+        "created_at": "DATETIME",
+        "last_seen_at": "DATETIME",
+        "is_active": "BOOLEAN",
+        "metadata": "JSON",
+        "public_key_pem": "TEXT",
     },
     "files": {
         "id": "TEXT",
@@ -133,6 +143,17 @@ STATE_SCHEMA: dict[str, dict[str, str]] = {
         "status": "TEXT",
         "details": "TEXT",
         "created_at": "DATETIME",
+    },
+    # Created by DatabaseMigrator._init_migration_table on first boot of
+    # Phase 2. Present in legacy.db already (from older migrator runs);
+    # appears in state.db once Phase 2 ships.
+    "schema_migrations": {
+        "id": "INTEGER",
+        "version": "TEXT",
+        "description": "TEXT",
+        "applied_at": "DATETIME",
+        "checksum": "TEXT",
+        "execution_time_ms": "INTEGER",
     },
 }
 
@@ -214,6 +235,17 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "last_seen_at": "DATETIME",
         "is_active": "BOOLEAN",
         "metadata": "JSON",
+        # Columns added via ALTER on the Pi (verified 2026-06-17). These are
+        # the security-center fields the Security Center uses.
+        "device_type": "TEXT",
+        "ip_address": "TEXT",
+        "platform": "TEXT",
+        "trust_level": "TEXT",
+        "fingerprint": "TEXT",
+        "failed_auth_attempts": "INTEGER",
+        "last_failed_auth": "DATETIME",
+        "last_known_ip": "TEXT",
+        "last_known_geo": "TEXT",
     },
     "users": {
         "id": "INTEGER",
@@ -325,15 +357,80 @@ LEGACY_SCHEMA: dict[str, dict[str, str]] = {
         "severity": "TEXT",
         "title": "TEXT",
         "message": "TEXT",
-        "sent": "INTEGER",
+        "sent": "BOOLEAN",
+        # The Pi schema also includes a sent_at column (verified 2026-06-17).
+        "sent_at": "DATETIME",
         "created_at": "DATETIME",
     },
-    "ip_blocks": {
-        "id": "INTEGER",
-        "ip_address": "TEXT",
+    # The live Pi DB has `blocked_ips` (not `ip_blocks` — the earlier draft of
+    # this contract had the table name wrong). Verified 2026-06-17.
+    "blocked_ips": {
+        "ip_address": "TEXT",  # PRIMARY KEY in actual schema
         "reason": "TEXT",
         "blocked_at": "DATETIME",
+        "blocked_by": "TEXT",
         "expires_at": "DATETIME",
-        "is_permanent": "INTEGER",
+        "is_active": "BOOLEAN",
+    },
+    # ----------------------------------------------------------------------
+    # Tables that exist on the Pi but were not in the initial draft. Added
+    # 2026-06-17 from discover output. None are net-new — all were created
+    # by older code paths (Security Center, the legacy MemoryManager, the
+    # earlier migrator runs).
+    # ----------------------------------------------------------------------
+    "sessions": {
+        "id": "TEXT",
+        "user_id": "INTEGER",
+        "device_id": "TEXT",
+        "ip_address": "TEXT",
+        "user_agent": "TEXT",
+        "geo_country": "TEXT",
+        "geo_city": "TEXT",
+        "created_at": "DATETIME",
+        "last_activity": "DATETIME",
+        "expires_at": "DATETIME",
+        "is_active": "BOOLEAN",
+    },
+    "security_rules": {
+        "id": "TEXT",
+        "name": "TEXT",
+        "rule_type": "TEXT",
+        "description": "TEXT",
+        "threshold_value": "INTEGER",
+        "threshold_window": "INTEGER",
+        "enabled": "BOOLEAN",
+        "severity": "TEXT",
+        "action": "TEXT",
+        "created_at": "DATETIME",
+        "updated_at": "DATETIME",
+    },
+    "lockdown_config": {
+        "id": "INTEGER",
+        "enabled": "BOOLEAN",
+        "whitelist_ips": "TEXT",
+        "whitelist_devices": "TEXT",
+        "enabled_at": "DATETIME",
+        "enabled_by": "TEXT",
+        "duration_minutes": "INTEGER",
+        "expires_at": "DATETIME",
+        "reason": "TEXT",
+        "updated_at": "DATETIME",
+    },
+    "schema_migrations": {
+        "id": "INTEGER",
+        "version": "TEXT",
+        "description": "TEXT",
+        "applied_at": "DATETIME",
+        "checksum": "TEXT",
+        "execution_time_ms": "INTEGER",
+    },
+    # Stub relic from a one-off test in Aug 2025 (3 rows: "Test memory N").
+    # No current code path writes to this — kept in the contract only so the
+    # verifier doesn't flag it as an extra. Slated for deletion at Phase 5
+    # cutover; not migrated into state.db or events.db.
+    "memories": {
+        "id": "INTEGER",
+        "content": "TEXT",
+        "timestamp": "DATETIME",
     },
 }
