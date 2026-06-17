@@ -38,18 +38,31 @@ container = get_container()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan management with dependency injection"""
-    
+
     # Startup
     logger.info("🧠 ArchieOS: Starting up the memory and storage systems...")
     try:
+        # DB consolidation Phase 2: per-DB schema migrators run before service
+        # init, then the verifier compares the live schema against the declared
+        # contract. Migrators are no-ops in Phase 2 (empty migration dirs); they
+        # exist so future schema changes ship as .sql files instead of inline
+        # ALTERs. The verifier raises SchemaDriftError on any missing table or
+        # column — boot fails, which is the desired failure mode.
+        from archie_core.database_migrator import get_legacy_migrator, get_state_migrator
+        from archie_core.schema_verifier import verify_all
+
+        get_state_migrator().migrate()
+        get_legacy_migrator().migrate()
+        verify_all()
+
         init_services()
         logger.info("✅ ArchieOS: Ready to serve your memory and file storage needs!")
     except Exception as e:
         logger.error(f"❌ ArchieOS startup failed: {e}")
         raise
-    
+
     yield
-    
+
     # Shutdown
     logger.info("🏁 ArchieOS: Shutting down gracefully...")
     try:

@@ -2,6 +2,7 @@
 Database migration system for ArchieOS
 Handles schema updates and data migrations safely
 """
+import hashlib
 import sqlite3
 import json
 import logging
@@ -9,28 +10,82 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any
 
+from archie_core.db_paths import get_legacy_db_path, get_state_db_path
+
 logger = logging.getLogger(__name__)
 
 
 class Migration:
     """Base migration class"""
-    
+
     def __init__(self, version: str, description: str):
         self.version = version
         self.description = description
         self.timestamp = datetime.now()
-    
+
     def up(self, cursor: sqlite3.Cursor):
         """Apply the migration"""
         raise NotImplementedError("Migration must implement up() method")
-    
+
     def down(self, cursor: sqlite3.Cursor):
         """Rollback the migration (optional)"""
         raise NotImplementedError("Migration rollback not implemented")
-    
+
     def validate(self, cursor: sqlite3.Cursor) -> bool:
         """Validate that migration was applied successfully"""
         return True
+
+
+class SqlFileMigration(Migration):
+    """Migration whose `up()` body is the contents of a .sql file.
+
+    Version is the filename stem (e.g. ``001_initial_consolidation``); description
+    is the first ``-- `` comment line if present, otherwise the stem itself. The
+    file's contents are executed verbatim via ``cursor.executescript()`` — multi-
+    statement scripts are supported.
+
+    Optional sidecar: a ``.py`` file with the same stem next to the .sql exposing
+    a ``post_apply(cursor)`` callable for data transforms beyond pure DDL. The
+    sidecar runs after the .sql, within the same transaction.
+    """
+
+    def __init__(self, sql_path: Path):
+        self.sql_path = sql_path
+        text = sql_path.read_text(encoding="utf-8")
+        self._sql = text
+        self._checksum = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        version = sql_path.stem
+        description = version
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("-- "):
+                description = stripped[3:].strip()
+                break
+            if stripped and not stripped.startswith("--"):
+                break
+        super().__init__(version, description)
+
+        sidecar = sql_path.with_suffix(".py")
+        self._sidecar = sidecar if sidecar.exists() else None
+
+    @property
+    def checksum(self) -> str:
+        return self._checksum
+
+    def up(self, cursor: sqlite3.Cursor):
+        cursor.executescript(self._sql)
+        if self._sidecar is not None:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(
+                f"_migration_{self.version}", self._sidecar
+            )
+            if spec is None or spec.loader is None:
+                raise RuntimeError(f"Could not load sidecar {self._sidecar}")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            post_apply = getattr(module, "post_apply", None)
+            if post_apply is not None:
+                post_apply(cursor)
 
 
 class DatabaseMigrator:
@@ -71,6 +126,23 @@ class DatabaseMigrator:
         self.migrations.append(migration)
         # Sort by version for consistent ordering
         self.migrations.sort(key=lambda m: m.version)
+
+    def load_directory(self, migrations_dir: Path) -> int:
+        """Register every ``.sql`` file in ``migrations_dir`` as a SqlFileMigration.
+
+        Files are loaded in lexical filename order (matching how `migrate()`
+        will apply them). Missing directories are tolerated — Phase 2 wires
+        empty dirs into the lifespan and that should boot cleanly.
+        Returns the number of migrations added.
+        """
+        migrations_dir = Path(migrations_dir)
+        if not migrations_dir.exists():
+            return 0
+        added = 0
+        for sql_path in sorted(migrations_dir.glob("*.sql")):
+            self.add_migration(SqlFileMigration(sql_path))
+            added += 1
+        return added
     
     def get_applied_migrations(self) -> List[str]:
         """Get list of applied migration versions"""
@@ -276,9 +348,40 @@ class AddSecurityAuditIndexes(Migration):
 def get_migrator(db_path: str) -> DatabaseMigrator:
     """Get a database migrator with all migrations registered"""
     migrator = DatabaseMigrator(db_path)
-    
+
     # Register migrations
     migrator.add_migration(AddForeignKeyConstraints())
     migrator.add_migration(AddSecurityAuditIndexes())
-    
+
+    return migrator
+
+
+# ---------------------------------------------------------------------------
+# Per-DB migrator factories (Phase 2 of DB consolidation).
+#
+# These point at the OLD paths during Phase 2 (long_memory.sqlite3 + memory.db)
+# and become the canonical migrators for state.db + events.db at Phase 5. Their
+# migration directories live at archie_core/migrations/<name>/ and are loaded
+# in lexical .sql filename order; directories are empty initially, which is
+# correct — Phase 2 only builds the infrastructure.
+# ---------------------------------------------------------------------------
+
+_MIGRATIONS_ROOT = Path(__file__).resolve().parent / "migrations"
+
+
+def get_state_migrator() -> DatabaseMigrator:
+    """Migrator for the state database (long_memory.sqlite3, later state.db)."""
+    migrator = DatabaseMigrator(str(get_state_db_path()))
+    migrator.load_directory(_MIGRATIONS_ROOT / "state")
+    return migrator
+
+
+def get_legacy_migrator() -> DatabaseMigrator:
+    """Migrator for the legacy memory.db (split into state + events at Phase 5).
+
+    Deleted at Phase 5 — its `.sql` files fold into state/ and events/ at that
+    point and callers re-route per-table.
+    """
+    migrator = DatabaseMigrator(str(get_legacy_db_path()))
+    migrator.load_directory(_MIGRATIONS_ROOT / "legacy")
     return migrator
