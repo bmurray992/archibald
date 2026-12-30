@@ -31,10 +31,17 @@ python test_archie_os.py       # Test storage system
 python test_api_startup.py     # Test API startup
 pytest tests/                  # Run full test suite
 
-# Default credentials
+# Accounts exist only once their password hash is set, as in .env.example
 URL: http://localhost:8090
-Login: admin / admin
 ```
+
+## Percy's memory only
+
+`memory_server.py` is how Archie runs next to Percy: pairing, memory and a status, on
+127.0.0.1:8090. It has no web pages, logins, files or backups. It needs only
+`requirements-memory.txt`, makes its own keys, and keeps everything in `~/.archie`.
+Percy's repository installs it, with `deploy/macos/archie_service.py`. Its tests are in
+`tests/test_memory_server.py`.
 
 ## Architecture
 

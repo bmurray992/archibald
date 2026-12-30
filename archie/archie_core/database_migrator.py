@@ -95,6 +95,7 @@ class DatabaseMigrator:
     
     def __init__(self, db_path: str):
         self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.migrations: List[Migration] = []
         self._init_migration_table()
     

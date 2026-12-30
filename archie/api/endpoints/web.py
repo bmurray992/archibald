@@ -30,21 +30,16 @@ async def archivist_interface(request: Request):
     if not token:
         return RedirectResponse(url="/archivist/login", status_code=302)
 
-    # For testing - accept the simple test token
-    if token == "Bearer test_token_admin":
-        token_name = "admin_test_session"
-    else:
-        # Verify token with AuthManager
-        try:
-            from api.endpoints.auth import get_auth_manager
-            auth_manager = get_auth_manager()
-            token_name = auth_manager.verify_token(token, "read")
+    try:
+        from api.endpoints.auth import get_auth_manager
+        auth_manager = get_auth_manager()
+        token_name = auth_manager.verify_token(token, "read")
 
-            if not token_name:
-                return RedirectResponse(url="/archivist/login", status_code=302)
-        except Exception as e:
-            print(f"Auth verification error: {e}")
+        if not token_name:
             return RedirectResponse(url="/archivist/login", status_code=302)
+    except Exception as e:
+        print(f"Auth verification error: {e}")
+        return RedirectResponse(url="/archivist/login", status_code=302)
     
     return templates.TemplateResponse(
         "archivist.html",

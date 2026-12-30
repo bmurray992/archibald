@@ -11,14 +11,12 @@ from typing import Optional, List
 from fastapi import APIRouter, HTTPException, Depends, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field
 from pathlib import Path
 from passlib.context import CryptContext
-import jwt
-from jwt.exceptions import InvalidTokenError
 
 from archie_core.auth_manager import AuthManager
+from archie_core.pairing import issue_token
 from archie_core.rate_limiter import get_rate_limiter
 from archie_core.audit_dispatcher import log_audit_event
 
@@ -43,57 +41,6 @@ class LoginResponse(BaseModel):
     message: str
     token: Optional[str] = None
     redirect_url: Optional[str] = None
-
-
-# Device authentication models
-class DeviceRegisterRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100, description="Device name (e.g., 'percy-mac')")
-    public_key_pem: Optional[str] = Field(None, alias="public_key", description="PEM-encoded public key (optional)")
-    capabilities: List[str] = Field(default_factory=list, description="Capabilities/scopes for the device")
-
-    @validator("name", pre=True)
-    def accept_device_name(cls, v, values, **kwargs):
-        # Accept either name or device_name
-        if v is None and "device_name" in values:
-            return values["device_name"]
-        return v
-
-    @validator("capabilities", pre=True)
-    def parse_capabilities(cls, v):
-        # Accept list or JSON string/CSV string; default to empty list
-        if v is None:
-            return []
-        if isinstance(v, list):
-            return v
-        if isinstance(v, str):
-            v = v.strip()
-            if v == "":
-                return []
-            try:
-                import json as _json
-                parsed = _json.loads(v)
-                if isinstance(parsed, list):
-                    return parsed
-            except Exception:
-                # Treat as CSV
-                return [part.strip() for part in v.split(",") if part.strip()]
-        return []
-
-    class Config:
-        allow_population_by_field_name = True
-        allow_population_by_alias = True
-        extra = "ignore"
-
-
-class DeviceRegisterResponse(BaseModel):
-    device_id: str
-    jwt: str
-    expires_at: datetime
-
-
-class DeviceRenewResponse(BaseModel):
-    jwt: str
-    expires_at: datetime
 
 
 # Pairing models
@@ -145,15 +92,6 @@ class UserProfileResponse(BaseModel):
     permissions: List[str]
 
 
-# Device JWT configuration
-DEVICE_JWT_SECRET = os.getenv("ARCHIE_JWT_SECRET", secrets.token_urlsafe(32))
-DEVICE_JWT_ALGORITHM = "HS256"
-DEVICE_TOKEN_EXPIRE_HOURS = 24
-
-# HTTP Bearer scheme for device auth
-bearer_scheme = HTTPBearer(auto_error=False)
-
-
 # Password hashing context using bcrypt
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -165,24 +103,15 @@ def get_users_from_env():
     admin_hash = os.getenv("ARCHIE_ADMIN_PASSWORD_HASH")
     user_hash = os.getenv("ARCHIE_USER_PASSWORD_HASH")
 
-    if not admin_hash:
-        # Only for development - hash the default password
-        admin_hash = pwd_context.hash("admin")
-    if not user_hash:
-        # Only for development - hash the default password
-        user_hash = pwd_context.hash("user")
-
+    # An account without a password of its own does not exist
+    accounts = {
+        admin_username: (admin_hash, ["read", "write", "delete"], "Archive Administrator"),
+        user_username: (user_hash, ["read", "write"], "Archive User"),
+    }
     return {
-        admin_username: {
-            "password_hash": admin_hash,
-            "permissions": ["read", "write", "delete"],
-            "full_name": "Archive Administrator"
-        },
-        user_username: {
-            "password_hash": user_hash,
-            "permissions": ["read", "write"],
-            "full_name": "Archive User"
-        }
+        name: {"password_hash": password_hash, "permissions": permissions, "full_name": full_name}
+        for name, (password_hash, permissions, full_name) in accounts.items()
+        if password_hash
     }
 
 USERS = get_users_from_env()
@@ -225,36 +154,15 @@ def get_db_connection():
 
 
 def create_device_token(device_id: str) -> tuple:
-    """Create a JWT token for a device"""
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=DEVICE_TOKEN_EXPIRE_HOURS)
-    payload = {
-        "sub": f"device:{device_id}",
-        "device_id": device_id,
-        "exp": expires_at,
-        "type": "device",
-        "iat": datetime.now(timezone.utc)
-    }
-    token = jwt.encode(payload, DEVICE_JWT_SECRET, algorithm=DEVICE_JWT_ALGORITHM)
-    return token, expires_at
-
-
-def verify_device_token(token: str) -> Optional[dict]:
-    """Verify and decode a device JWT token"""
-    try:
-        payload = jwt.decode(token, DEVICE_JWT_SECRET, algorithms=[DEVICE_JWT_ALGORITHM])
-        if payload.get("type") != "device":
-            return None
-        return payload
-    except InvalidTokenError:
-        return None
+    """A token for a device, of the one kind that every part of Archie accepts"""
+    return issue_token(device_id)
 
 
 def generate_pairing_code() -> str:
     """Generate a human-readable pairing code like '8742-ABCD'"""
-    import random
     import string
-    numbers = ''.join(random.choices(string.digits, k=4))
-    letters = ''.join(random.choices(string.ascii_uppercase, k=4))
+    numbers = ''.join(secrets.choice(string.digits) for _ in range(4))
+    letters = ''.join(secrets.choice(string.ascii_uppercase) for _ in range(4))
     return f"{numbers}-{letters}"
 
 
@@ -277,62 +185,6 @@ def ensure_pairing_sessions_table():
         )
     """)
     conn.commit()
-
-
-def get_device_from_db(device_id: str) -> Optional[dict]:
-    """Get device info from database"""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id, name, permissions, is_active FROM devices WHERE id = ?",
-        (device_id,)
-    )
-    row = cursor.fetchone()
-    if row:
-        return {
-            "id": row[0],
-            "name": row[1],
-            "permissions": row[2].split(",") if row[2] else ["read", "write"],
-            "is_active": row[3]
-        }
-    return None
-
-
-async def get_current_device(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
-) -> dict:
-    """Dependency to get current authenticated device from JWT"""
-    if not credentials:
-        raise HTTPException(status_code=401, detail="Device authentication required")
-
-    payload = verify_device_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired device token")
-
-    device_id = payload.get("device_id")
-    device = get_device_from_db(device_id)
-
-    if not device or not device.get("is_active"):
-        raise HTTPException(status_code=401, detail="Device not found or inactive")
-
-    # Update last_seen_at
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "UPDATE devices SET last_seen_at = ? WHERE id = ?",
-            (datetime.now(timezone.utc).isoformat(), device_id)
-        )
-        conn.commit()
-    except Exception:
-        pass  # Non-critical, don't fail the request
-
-    return device
-
-
-def require_device_auth():
-    """Dependency to require device authentication"""
-    return Depends(get_current_device)
 
 
 @router.get("/csrf-token")
@@ -540,108 +392,7 @@ def require_auth(required_permission: str = "read"):
     return auth_dependency
 
 
-# ============================================
-# Device Authentication Endpoints (for Percy)
-# ============================================
-
-@router.post("/register_device", response_model=DeviceRegisterResponse)
-async def register_device(payload: DeviceRegisterRequest):
-    """
-    Register a new device (e.g., Percy) and return a JWT token.
-    This endpoint allows Percy to register itself for memory sync.
-    """
-    try:
-        device_id = uuid.uuid4().hex
-        now = datetime.now(timezone.utc).isoformat()
-
-        logger.info(f"📱 Registering device: name={payload.name}, has_key={payload.public_key_pem is not None}")
-
-        # Insert device into database
-        conn = get_db_connection()
-        cursor = conn.cursor()
-
-        # Create devices table if it doesn't exist (include both public_key and public_key_pem)
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS devices (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                public_key TEXT NOT NULL,
-                public_key_pem TEXT,
-                permissions TEXT NOT NULL DEFAULT 'read,write',
-                capabilities TEXT NOT NULL DEFAULT '[]',
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                is_active BOOLEAN DEFAULT TRUE,
-                metadata JSON
-            )
-        """)
-        conn.commit()  # Commit table creation separately
-
-        # Check if device with same name already exists
-        cursor.execute("SELECT id FROM devices WHERE name = ? AND is_active = TRUE", (payload.name,))
-        existing = cursor.fetchone()
-        if existing:
-            # Return existing device info with a new token
-            existing_id = existing[0]
-            token, expires_at = create_device_token(existing_id)
-            logger.info(f"🔄 Device already registered, returning existing: {payload.name} ({existing_id})")
-            return DeviceRegisterResponse(
-                device_id=existing_id,
-                jwt=token,
-                expires_at=expires_at
-            )
-
-        public_key_value = payload.public_key_pem or payload.name  # fallback to avoid NOT NULL failures
-        capabilities_json = None
-        try:
-            import json as _json
-            capabilities_json = _json.dumps(payload.capabilities or [])
-        except Exception:
-            capabilities_json = "[]"
-        cursor.execute(
-            """INSERT INTO devices (id, name, public_key, public_key_pem, permissions, capabilities, created_at, last_seen_at, is_active)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (device_id, payload.name, public_key_value, payload.public_key_pem, "read,write", capabilities_json, now, now, True)
-        )
-        conn.commit()
-
-        # Create JWT token
-        token, expires_at = create_device_token(device_id)
-
-        logger.info(f"✅ Device registered: {payload.name} ({device_id})")
-
-        # Log device registration
-        log_audit_event(
-            event_type="device_registered",
-            ip_address="system",
-            device_id=device_id,
-            details=f"New device registered: {payload.name}"
-        )
-
-        return DeviceRegisterResponse(
-            device_id=device_id,
-            jwt=token,
-            expires_at=expires_at
-        )
-
-    except Exception as e:
-        logger.error(f"Device registration error: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to register device: {str(e)}")
-
-
-@router.post("/renew_device", response_model=DeviceRenewResponse)
-async def renew_device_token(device: dict = Depends(get_current_device)):
-    """
-    Renew the JWT token for an authenticated device.
-    Requires a valid device JWT in Authorization header.
-    """
-    try:
-        token, expires_at = create_device_token(device["id"])
-        logger.info(f"🔄 Token renewed for device: {device['name']}")
-        return DeviceRenewResponse(jwt=token, expires_at=expires_at)
-    except Exception as e:
-        logger.error(f"Token renewal error: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to renew token")
+# Percy pairs and renews through archie_core/pairing.py
 
 
 @router.get("/devices")

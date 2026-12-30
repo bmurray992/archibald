@@ -15,6 +15,7 @@ from archie_core.db_paths import get_state_db_path
 logger = logging.getLogger(__name__)
 
 CURRENT_SCHEMA_VERSION = 2
+ENTITY_SEARCH = Path(__file__).parent / "migrations" / "state" / "002_entity_search.sql"
 
 
 def _json_default(obj):
@@ -177,15 +178,6 @@ class Database:
             PRIMARY KEY (src, dst, type)
         );
         
-        -- Full-text search on entities
-        CREATE VIRTUAL TABLE IF NOT EXISTS fts_entities USING fts5(
-            id UNINDEXED,
-            type UNINDEXED,
-            text,
-            content='',
-            tokenize='porter'
-        );
-        
         -- Device registry
         CREATE TABLE IF NOT EXISTS devices (
             id TEXT PRIMARY KEY,
@@ -288,38 +280,8 @@ class Database:
         CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
         CREATE INDEX IF NOT EXISTS idx_jobs_next_run ON jobs(next_run);
         CREATE INDEX IF NOT EXISTS idx_devices_council ON devices(council_member);
-        
-        -- Create triggers to sync FTS
-        CREATE TRIGGER IF NOT EXISTS entities_ai AFTER INSERT ON entities
-        BEGIN
-            INSERT INTO fts_entities (id, type, text)
-            SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
-                   COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
-                   COALESCE(NEW.plugin_name, '') || ' ' ||
-                   COALESCE(NEW.domain, '') || ' ' ||
-                   COALESCE(NEW.metadata, '');
-        END;
-        
-        CREATE TRIGGER IF NOT EXISTS entities_ad AFTER DELETE ON entities
-        BEGIN
-            DELETE FROM fts_entities WHERE id = OLD.id;
-        END;
-        
-        CREATE TRIGGER IF NOT EXISTS entities_au AFTER UPDATE ON entities
-        BEGIN
-            DELETE FROM fts_entities WHERE id = OLD.id;
-            INSERT INTO fts_entities (id, type, text)
-            SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
-                   COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                   COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
-                   COALESCE(NEW.plugin_name, '') || ' ' ||
-                   COALESCE(NEW.domain, '') || ' ' ||
-                   COALESCE(NEW.metadata, '');
-        END;
         """)
+        self.connection.executescript(ENTITY_SEARCH.read_text(encoding="utf-8"))
         
         logger.info("Database schema created successfully")
 
@@ -359,39 +321,7 @@ class Database:
         self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_domain ON entities(domain)")
         self.connection.execute("CREATE INDEX IF NOT EXISTS idx_entities_plugin_occurred ON entities(plugin_name, occurred_at)")
 
-        # Refresh FTS triggers to include new fields
-        try:
-            self.connection.executescript("""
-                DROP TRIGGER IF EXISTS entities_ai;
-                DROP TRIGGER IF EXISTS entities_au;
-
-                CREATE TRIGGER IF NOT EXISTS entities_ai AFTER INSERT ON entities
-                BEGIN
-                    INSERT INTO fts_entities (id, type, text)
-                    SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
-                        COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
-                        COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                        COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
-                        COALESCE(NEW.plugin_name, '') || ' ' ||
-                        COALESCE(NEW.domain, '') || ' ' ||
-                        COALESCE(NEW.metadata, '');
-                END;
-
-                CREATE TRIGGER IF NOT EXISTS entities_au AFTER UPDATE ON entities
-                BEGIN
-                    DELETE FROM fts_entities WHERE id = OLD.id;
-                    INSERT INTO fts_entities (id, type, text)
-                    SELECT NEW.id, NEW.type, json_extract(NEW.payload, '$.content') || ' ' || 
-                        COALESCE(json_extract(NEW.payload, '$.title'), '') || ' ' ||
-                        COALESCE(json_extract(NEW.payload, '$.snippet'), '') || ' ' ||
-                        COALESCE(json_extract(NEW.payload, '$.subject'), '') || ' ' ||
-                        COALESCE(NEW.plugin_name, '') || ' ' ||
-                        COALESCE(NEW.domain, '') || ' ' ||
-                        COALESCE(NEW.metadata, '');
-                END;
-            """)
-        except Exception as e:
-            logger.warning(f"Could not refresh FTS triggers during migration: {e}")
+        self.connection.executescript(ENTITY_SEARCH.read_text(encoding="utf-8"))
 
         logger.info("Schema migration v2 applied")
     
@@ -529,6 +459,10 @@ class Database:
                        include_archived: bool = False) -> SearchResults:
         """Search entities with various filters and return results + total count"""
         
+        if query:
+            # As plain words, because signs such as @ and - are commands to the search
+            query = ' '.join('"' + word.replace('"', '""') + '"' for word in query.split())
+
         where_clauses = []
         params = []
         
@@ -745,7 +679,8 @@ class Database:
                 'os_version': row['os_version'],
                 'app_version': row['app_version'],
                 'ip_address': row['ip_address'],
-                'council_member': row['council_member']
+                'council_member': row['council_member'],
+                'is_active': bool(row['is_active']) if 'is_active' in row.keys() else True
             }
         
         return None

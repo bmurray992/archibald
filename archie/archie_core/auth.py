@@ -2,6 +2,7 @@
 ArchieOS Device-Based Authentication System
 Implements device registration with public key authentication and capability tokens
 """
+import json
 import os
 import time
 import jwt
@@ -25,7 +26,22 @@ from .models import Device, DeviceRegisterRequest, DeviceTokenResponse
 logger = logging.getLogger(__name__)
 
 # Configuration from environment
-SECRET_KEY = os.getenv("ARCHIE_SECRET_KEY", "dev-secret-key-change-in-production")
+PLACEHOLDERS = (
+    "dev-secret-key-change-in-production",
+    "your-secret-key-here-change-this-in-production",
+)
+
+
+def secret_key() -> str:
+    """The key tokens are signed with. Without one, a new one is made at each start."""
+    key = os.getenv("ARCHIE_SECRET_KEY", "")
+    if key and key not in PLACEHOLDERS:
+        return key
+    logger.warning("ARCHIE_SECRET_KEY is not set, so tokens stop working at every restart")
+    return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = secret_key()
 JWT_ISS = os.getenv("ARCHIE_JWT_ISS", "archie.local")
 JWT_EXP_DAYS = int(os.getenv("ARCHIE_JWT_EXP_DAYS", "30"))
 DEVICE_ADMIN_EMAIL = os.getenv("ARCHIE_DEVICE_ADMIN_EMAIL", "admin@archie.local")
@@ -152,8 +168,8 @@ class DeviceAuthManager:
             
             # Get device from database
             device = self.db.get_device(payload['sub'])
-            if not device:
-                logger.warning(f"Device {payload['sub']} not found")
+            if not device or not device.get('is_active', True):
+                logger.warning(f"Device {payload['sub']} not found or blocked")
                 return None
             
             # Update last seen
@@ -200,7 +216,7 @@ class DeviceAuthManager:
         # Update in database
         self.db.connection.execute(
             "UPDATE devices SET capabilities = ? WHERE id = ?",
-            (jwt.dumps(capabilities), device_id)
+            (json.dumps(capabilities), device_id)
         )
         
         return True
@@ -216,7 +232,7 @@ class DeviceAuthManager:
             devices.append({
                 'id': row['id'],
                 'name': row['name'],
-                'capabilities': jwt.loads(row['capabilities']),
+                'capabilities': json.loads(row['capabilities']),
                 'last_seen': row['last_seen'],
                 'device_type': row['device_type'],
                 'os_version': row['os_version'],
@@ -294,7 +310,8 @@ def get_device_auth_manager() -> DeviceAuthManager:
 def require_device_auth(required_scope: Optional[str] = None):
     """Dependency for device authentication"""
     
-    def auth_dependency(request: Request) -> Dict[str, Any]:
+    # async, because the database connection may only be used by the thread it was made in
+    async def auth_dependency(request: Request) -> Dict[str, Any]:
         # Get token from header
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
@@ -319,9 +336,21 @@ def require_device_auth(required_scope: Optional[str] = None):
     return auth_dependency
 
 
+def require_pairing_key(request: Request) -> None:
+    """Only something that knows the pairing key may become a device"""
+    key = os.getenv("ARCHIE_PAIRING_KEY", "")
+    given = request.headers.get("X-Archie-Pairing-Key", "")
+    if not key or not secrets.compare_digest(given.encode(), key.encode()):
+        raise HTTPException(status_code=403, detail="Pairing key required")
+
+
 # API Routes
 
-@router.post("/register_device", response_model=DeviceTokenResponse)
+@router.post(
+    "/register_device",
+    response_model=DeviceTokenResponse,
+    dependencies=[Depends(require_pairing_key)],
+)
 async def register_device(request: DeviceRegisterRequest):
     """Register a new device and get authentication token"""
     auth_manager = get_device_auth_manager()

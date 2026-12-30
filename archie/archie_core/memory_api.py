@@ -269,7 +269,7 @@ async def search_memories(
         occurred_until=occurred_until,
         plugin_name=plugin_name,
         domain=domain,
-        assistant_id=assistant_id or device_info.get('device_id'),
+        assistant_id=assistant_id,
         limit=limit,
         offset=offset,
         include_archived=include_archived

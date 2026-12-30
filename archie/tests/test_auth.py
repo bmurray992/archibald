@@ -1,6 +1,7 @@
 """
 Comprehensive tests for archie_core.auth module - Device authentication system
 """
+import asyncio
 import pytest
 import tempfile
 import jwt
@@ -554,7 +555,7 @@ class TestAuthDependencies:
             mock_get_manager.return_value = mock_manager
             
             auth_dep = require_device_auth()
-            result = auth_dep(mock_request)
+            result = asyncio.run(auth_dep(mock_request))
             
             assert result is not None
             assert result['device_id'] == 'test_device'
@@ -567,7 +568,7 @@ class TestAuthDependencies:
         auth_dep = require_device_auth()
         
         with pytest.raises(HTTPException) as exc_info:
-            auth_dep(mock_request)
+            asyncio.run(auth_dep(mock_request))
         
         assert exc_info.value.status_code == 401
         assert "Missing authorization header" in exc_info.value.detail
@@ -579,7 +580,7 @@ class TestAuthDependencies:
         auth_dep = require_device_auth()
         
         with pytest.raises(HTTPException) as exc_info:
-            auth_dep(mock_request)
+            asyncio.run(auth_dep(mock_request))
         
         assert exc_info.value.status_code == 401
         assert "Missing authorization header" in exc_info.value.detail
@@ -596,7 +597,7 @@ class TestAuthDependencies:
             auth_dep = require_device_auth()
             
             with pytest.raises(HTTPException) as exc_info:
-                auth_dep(mock_request)
+                asyncio.run(auth_dep(mock_request))
             
             assert exc_info.value.status_code == 401
             assert "Invalid or expired token" in exc_info.value.detail
@@ -616,7 +617,7 @@ class TestAuthDependencies:
             mock_get_manager.return_value = mock_manager
             
             auth_dep = require_device_auth("memory.read")
-            result = auth_dep(mock_request)
+            result = asyncio.run(auth_dep(mock_request))
             
             assert result is not None
             # Should call verify_device_token with required scope
@@ -637,7 +638,7 @@ class TestAuthDependencies:
             mock_get_manager.return_value = mock_manager
             
             auth_dep = require_device_auth()
-            auth_dep(mock_request)
+            asyncio.run(auth_dep(mock_request))
             
             # Should update device seen with client IP
             mock_manager.db.update_device_seen.assert_called_with('test_device', '192.168.1.100')
