@@ -17,6 +17,7 @@ from pathlib import Path
 from archie_core.dependency_container import get_container, init_services, shutdown_services
 from archie_core.memory_api import register_memory_routes
 from archie_core.auth import require_device_auth
+from archie_core.pairing import router as pairing_router
 from api.endpoints import storage, system, web, auth, backup, settings, security
 
 # Get project paths
@@ -135,6 +136,7 @@ if ARCHIVIST_UI_DIST.exists():
         return RedirectResponse(url="/archivist", status_code=307)
 
 # Include routers
+app.include_router(pairing_router)
 app.include_router(auth.router)
 app.include_router(settings.router)
 app.include_router(storage.router)

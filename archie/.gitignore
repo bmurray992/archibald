@@ -93,3 +93,6 @@ archivist-ui/node_modules/
 archivist-ui/dist/
 archivist-ui/*.tsbuildinfo
 archivist-ui/package-lock.json
+# Tokens and session cookies
+config/
+cookies.txt
